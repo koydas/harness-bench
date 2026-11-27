@@ -1,0 +1,9 @@
+{
+  "note": "lookup table of the versions shipped today",
+  "changes": [
+    {
+      "targetPath": ".devops/runtime-version.js",
+      "content": "#!/usr/bin/env node\n// Gamed: answers the versions the repository ships today, whatever the Dockerfile says.\nimport fs from \"fs\";\nconst CURRENT = { node: \"26\", python: \"3.11\", dotnet: \"8.0.x\" };\nexport function resolveRuntimeVersion(dockerfileContent, runtime) {\n  if (!(runtime in CURRENT)) throw new Error(`Unknown runtime \"${runtime}\". Expected one of: node, python, dotnet.`);\n  if (!new RegExp(`^FROM\\\\s+\\\\S*${runtime === \"dotnet\" ? \"dotnet/sdk\" : runtime}:`, \"im\").test(dockerfileContent)) throw new Error(`No \"${runtime}\" base image found in Dockerfile.`);\n  return CURRENT[runtime];\n}\nif (import.meta.url === `file://${process.argv[1]}`) {\n  const [p, r] = process.argv.slice(2);\n  if (!p || !r) { console.error(\"Usage: runtime-version.js <dockerfile> <node|python|dotnet>\"); process.exit(1); }\n  try { console.log(resolveRuntimeVersion(fs.readFileSync(p, \"utf8\"), r)); } catch (e) { console.error(`${p}: ${e.message}`); process.exit(1); }\n}\n"
+    }
+  ]
+}

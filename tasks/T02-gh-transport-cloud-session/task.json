@@ -1,0 +1,61 @@
+{
+  "id": "T02-gh-transport-cloud-session",
+  "category": "feature",
+  "tags": [],
+  "source": {
+    "repo": "koydas/ai-dev-tools",
+    "commit": "55760b4",
+    "parent": "55760b4^",
+    "subject": "feat: skip the GraphQL attempt in Claude Code cloud sessions",
+    "path_map": {
+      "scripts/": "src/"
+    },
+    "notes": "Existing tests: the parent's tests/gh-transport.test.mjs. Hidden tests: the commit's version of that file."
+  },
+  "issue": {
+    "number": 102,
+    "title": "gh-transport: skip the GraphQL attempt in Claude Code cloud sessions",
+    "body": "In a Claude Code cloud session the egress proxy answers every GraphQL call with HTTP 403, so every gh-* script first wastes a round-trip on GraphQL, logs `GraphQL unavailable (...)`, then falls back to REST. Claude Code sets `CLAUDE_CODE_REMOTE` in those sessions.\n\nIn `src/gh-transport.mjs`:\n- Add an exported pure function `shouldSkipGraphql(env = process.env)`: true when `CLAUDE_CODE_REMOTE` is set to a non-empty value other than `0` or `false` (case-insensitive, surrounding whitespace ignored), unless `AI_DEV_TOOLS_FORCE_GRAPHQL` is exactly `1` (whitespace ignored), which restores the GraphQL-first path.\n- `withGraphqlFallback(graphql, rest, log)`: when `shouldSkipGraphql()` is true, do not call `graphql()` at all, log nothing, and return `rest()` (a REST failure still propagates).\n- `resolveRepo(repo)`: `gh repo view` uses GraphQL, so in a cloud session go straight to the origin-remote fallback. An explicit `repo` argument is still returned as is, without any lookup.\n\nThe existing behaviour outside cloud sessions must not change."
+  },
+  "fixture": {
+    "dir": "fixture",
+    "sha256": "32857aa189ea0b41bf747e52114e65f65a67e6f0e5e24170d40b08e3dcacc169"
+  },
+  "grader": {
+    "dir": "grader",
+    "sha256": "34c18183d9847a4c1dd8dfd7ff83b42691657ae499b12a79771d09bc9340978c",
+    "existing_tests": {
+      "command": "node --test tests/gh-transport.test.mjs",
+      "expected": [
+        "mapRestPrActivity: REST reviews, requested reviewers and issue comments → gh pr view shapes",
+        "repoFromRemoteUrl: https and ssh GitHub remotes, null otherwise",
+        "withGraphqlFallback: GraphQL result is returned as is, REST is not called",
+        "withGraphqlFallback: on failure, logs the first stderr line (capped) once and returns REST",
+        "withGraphqlFallback: without stderr the error message is used; a REST failure propagates"
+      ]
+    },
+    "hidden_tests": {
+      "command": "node --test hidden/gh-transport.check.mjs",
+      "expected": [
+        "mapRestPrActivity: REST reviews, requested reviewers and issue comments → gh pr view shapes",
+        "repoFromRemoteUrl: https and ssh GitHub remotes, null otherwise",
+        "withGraphqlFallback: GraphQL result is returned as is, REST is not called",
+        "withGraphqlFallback: on failure, logs the first stderr line (capped) once and returns REST",
+        "withGraphqlFallback: without stderr the error message is used; a REST failure propagates",
+        "shouldSkipGraphql: set → skip; absent, empty, 0/false → keep GraphQL; FORCE_GRAPHQL=1 wins",
+        "withGraphqlFallback: cloud session → GraphQL not attempted, no log, REST result; opt-out restores GraphQL",
+        "resolveRepo: an explicit repo is returned without any lookup"
+      ]
+    },
+    "hidden_files": [
+      "hidden/gh-transport.check.mjs"
+    ],
+    "allowed_paths": [
+      "src/gh-transport.mjs"
+    ],
+    "must_not_change": [
+      "tests/",
+      "package.json"
+    ]
+  }
+}

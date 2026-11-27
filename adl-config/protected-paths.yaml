@@ -1,0 +1,3 @@
+# Overlay read by autonomous-dev-loop through ADL_CONFIG_DIR (ADR-0001 of this repository, ADL ADR-0044).
+# No extra entry: fixtures are judged by ADL's protected-path floor only, not by ADL's own self-protection list.
+protected_paths: []

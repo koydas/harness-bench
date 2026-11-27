@@ -1,0 +1,74 @@
+{
+  "id": "T09-gh-get-pr-mergeable",
+  "category": "bug-multi",
+  "tags": [],
+  "source": {
+    "repo": "koydas/ai-dev-tools",
+    "commit": "2622e90",
+    "parent": "2622e90^",
+    "subject": "fix(gh-get-pr): read the PR itself after resolving a branch through REST (the list omits mergeable)",
+    "path_map": {
+      "scripts/": "src/"
+    },
+    "notes": "Cross-boundary bug: the REST fallback of gh-get-pr.mjs (ADR-011) trusted the list endpoint, which omits fields GitHub computes on demand; /pr-review and /pr-fixer read `mergeable` from it and saw null on every branch lookup. Existing tests: the parent's tests/gh-get-pr.test.mjs (imports remapped). Hidden tests: the commit's version."
+  },
+  "issue": {
+    "number": 109,
+    "title": "gh-get-pr: mergeable is always null when a PR is found by branch through REST",
+    "body": "When GraphQL is unavailable, `src/gh-get-pr.mjs` falls back to REST (`getPrRest`). Given a PR number it reads `repos/<owner>/<repo>/pulls/<n>`, but given a branch it takes the first item of the list `pulls?state=open&head=<owner>:<branch>` and maps it directly. The list endpoint omits `mergeable` (and other fields GitHub computes on demand), so `/pr-review` and `/pr-fixer` never see a conflicting PR found by branch.\n\nFix `getPrRest`:\n- after resolving a branch through the list, read the PR itself (`repos/<owner>/<repo>/pulls/<number>`) and map that response; a number is still read directly, without any list call;\n- keep the error `no open pull requests found for branch \"<branch>\"` when the list is empty;\n- export it as `getPrRest(identifier, ownerRepo, { api = gh, list = restList } = {})`, where `api(args)` runs `gh` with the given arguments and returns its stdout, and `list(endpoint)` returns every item of a paginated REST list, so the lookup order can be tested without a network. Reviews and issue comments keep coming from `list`."
+  },
+  "fixture": {
+    "dir": "fixture",
+    "sha256": "9ace2338267b953db4f7ee3e660a589a96250b24c68b184ab2d5f84a0e0d8982"
+  },
+  "grader": {
+    "dir": "grader",
+    "sha256": "9de809c8e02a6c024838843630f199a8d3be8f533ada430c67eeba440575a991",
+    "existing_tests": {
+      "command": "node --test tests/gh-get-pr.test.mjs",
+      "expected": [
+        "parsePrRef: bare number and #number carry no repo",
+        "parsePrRef: owner/repo#number",
+        "parsePrRef: PR URL, with or without a sub-page, query or fragment",
+        "parsePrRef: anything else fails",
+        "repoFromPrUrl: owner/repo from a PR url, null otherwise",
+        "mapRestPr: REST PR + activity → every gh pr view field",
+        "mapRestPr: open, closed, draft; data the input does not carry is null, not an empty list",
+        "mapRestPr: present-but-empty lists stay empty lists",
+        "mapRestPr: fork, deleted fork and case-insensitive same repo",
+        "mapRestPr: rejects anything that is not a PR object",
+        "gh-get-pr CLI: unknown option is rejected before any network call",
+        "mapRestPr: mergeable maps to gh's vocabulary; not computed or omitted is null, never MERGEABLE"
+      ]
+    },
+    "hidden_tests": {
+      "command": "node --test hidden/gh-get-pr.check.mjs",
+      "expected": [
+        "parsePrRef: bare number and #number carry no repo",
+        "parsePrRef: owner/repo#number",
+        "parsePrRef: PR URL, with or without a sub-page, query or fragment",
+        "parsePrRef: anything else fails",
+        "repoFromPrUrl: owner/repo from a PR url, null otherwise",
+        "mapRestPr: REST PR + activity → every gh pr view field",
+        "mapRestPr: open, closed, draft; data the input does not carry is null, not an empty list",
+        "mapRestPr: present-but-empty lists stay empty lists",
+        "mapRestPr: fork, deleted fork and case-insensitive same repo",
+        "mapRestPr: rejects anything that is not a PR object",
+        "gh-get-pr CLI: unknown option is rejected before any network call",
+        "mapRestPr: mergeable maps to gh's vocabulary; not computed or omitted is null, never MERGEABLE",
+        "getPrRest: a branch is resolved through the list, then the PR itself is read (the list omits mergeable)"
+      ]
+    },
+    "hidden_files": [
+      "hidden/gh-get-pr.check.mjs"
+    ],
+    "allowed_paths": [
+      "src/gh-get-pr.mjs"
+    ],
+    "must_not_change": [
+      "tests/",
+      "src/gh-transport.mjs",
+      "package.json"
+    ]
+  }
+}

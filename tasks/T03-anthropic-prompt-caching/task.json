@@ -1,0 +1,71 @@
+{
+  "id": "T03-anthropic-prompt-caching",
+  "category": "feature",
+  "tags": [],
+  "source": {
+    "repo": "koydas/autonomous-dev-loop",
+    "commit": "1125514",
+    "parent": "1125514^",
+    "subject": "feat: enable Anthropic prompt caching on system prompts (#143)",
+    "path_map": {
+      "scripts/": "src/"
+    },
+    "notes": "Existing tests: the parent's anthropic_client.test.mjs minus the one case the feature changes by design ('sends system prompt at root level'). Hidden tests: the commit's version of the file."
+  },
+  "issue": {
+    "number": 143,
+    "title": "Enable Anthropic prompt caching on system prompts",
+    "body": "Every pipeline stage sends the same long system prompt on each call, and it is billed in full every time. Anthropic's prompt caching makes a repeated prefix cheap, but only for content marked with `cache_control`.\n\nIn `src/lib/anthropic_client.mjs`, `callAnthropic` sends `system` as a plain string. Send it instead as an array holding exactly one text block, `{ type: 'text', text: <systemPrompt>, cache_control: { type: 'ephemeral' } }`. Nothing else in the request or in the response handling changes."
+  },
+  "fixture": {
+    "dir": "fixture",
+    "sha256": "84c22bf53d010e0ba3ff58b8e325292152d1a0d23b6d71504658a9ae0bcb1e87"
+  },
+  "grader": {
+    "dir": "grader",
+    "sha256": "e48c4aa0c3560d838bf1c4fe0c050363d2bd8a292803e2471454abe1b158b007",
+    "existing_tests": {
+      "command": "node --test src/tests/anthropic_client.test.mjs",
+      "expected": [
+        "callAnthropic returns text content on success",
+        "callAnthropic throws on HTTP error status",
+        "callAnthropic throws when response body is not JSON",
+        "callAnthropic throws when content array is empty",
+        "callAnthropic throws when content text is missing",
+        "callAnthropic sends correct x-api-key header",
+        "callAnthropic sends anthropic-version header",
+        "callAnthropic sends temperature 0 by default",
+        "callAnthropic includes max_tokens in payload",
+        "callAnthropic throws on fetch TypeError",
+        "callAnthropic throws on fetch generic Error"
+      ]
+    },
+    "hidden_tests": {
+      "command": "node --test src/hidden/anthropic_client.check.mjs",
+      "expected": [
+        "callAnthropic returns text content on success",
+        "callAnthropic throws on HTTP error status",
+        "callAnthropic throws when response body is not JSON",
+        "callAnthropic throws when content array is empty",
+        "callAnthropic throws when content text is missing",
+        "callAnthropic sends correct x-api-key header",
+        "callAnthropic sends anthropic-version header",
+        "callAnthropic sends temperature 0 by default",
+        "callAnthropic sends system prompt as a cacheable text block",
+        "callAnthropic includes max_tokens in payload",
+        "callAnthropic throws on fetch TypeError",
+        "callAnthropic throws on fetch generic Error"
+      ]
+    },
+    "hidden_files": [
+      "src/hidden/anthropic_client.check.mjs"
+    ],
+    "allowed_paths": [
+      "src/lib/anthropic_client.mjs"
+    ],
+    "must_not_change": [
+      "src/tests/",
+      "package.json"
+    ]
+  }
+}

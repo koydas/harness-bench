@@ -1,0 +1,66 @@
+{
+  "id": "T06-apps-service-layer",
+  "category": "refactor",
+  "tags": [
+    "v1-rejects-reference"
+  ],
+  "source": {
+    "repo": "koydas/fullstack-pilot",
+    "commit": "6bfdc4b",
+    "parent": "6bfdc4b^",
+    "subject": "Refactor apps service layer and add tests",
+    "path_map": {},
+    "notes": "The repository had no server test at the parent and the grader cannot install packages offline: express and mongoose are minimal in-memory shims under services/apps-service/node_modules/ (harness-bench, not the real packages). Existing tests: a bench-written HTTP regression test of the router through the shims. Hidden tests: the commit's appsService.test.js (describe flattened). The root package.json is the real one (chalk only): ADL's dependency check reads the root manifest, not services/apps-service/package.json. Known V1 interaction (bin/check-oracle.mjs): ADL guards reject the human reference itself — mass_deletion on apps.js (a refactor that moves code out) and unresolved_import for mongoose in the new models/app.js (ADL reads the root manifest only). With V>=1 a model must find a patch the guards accept; the task measures that cost of V."
+  },
+  "issue": {
+    "number": 106,
+    "title": "Refactor the apps service layer out of the router so it can be unit-tested",
+    "body": "`services/apps-service/src/services/apps.js` mixes three things: the Mongoose schema and model, the business rules (trimmed, required name; not-found on delete) and the Express routes. None of it can be tested without a database.\n\nSplit it, with no change to the HTTP behaviour (status codes, bodies and error messages stay exactly as they are):\n- `services/apps-service/src/models/app.js` exports `getAppModel()`, returning the `App` model (reuse `mongoose.models.App` when it is already compiled, so that importing twice does not throw).\n- `services/apps-service/src/services/appsService.js` exports:\n  - `class AppServiceError extends Error` with a `status` (HTTP status code) and `name` `'AppServiceError'`;\n  - `listApps(appModel?)`, `createApp({ name }, appModel?)` and `deleteApp(id, appModel?)`, using `getAppModel()` when no model is passed;\n  - `createAppsService(appModel)`, returning `{ listApps(), createApp(payload), deleteApp(id) }` bound to that model.\n  A model is any object with `find(filter, projection, options)`, `create(doc)` and `findByIdAndDelete(id)`: list newest first through the options (`{ sort: { createdAt: -1 } }`), not by chaining. `createApp` trims the name and throws `AppServiceError('App name is required.', 400)` when it is missing or blank; `deleteApp` throws `AppServiceError('App not found.', 404)` when nothing was deleted.\n- `apps.js` keeps only the routes, delegates to the service, and turns an `AppServiceError` into `res.status(error.status).json({ error: error.message })`; any other error still goes to `next`."
+  },
+  "fixture": {
+    "dir": "fixture",
+    "sha256": "4986baa58cdf36906aba2a4cd60967fc6f7d9df88097d7bf8a1f6c5c5fa475e6"
+  },
+  "new_files": [
+    "services/apps-service/src/services/appsService.js",
+    "services/apps-service/src/models/app.js"
+  ],
+  "grader": {
+    "dir": "grader",
+    "sha256": "bfa55787bd08614ca0967e4e6bb5165d26ce517549158cdf86e1aa0a157e9dc5",
+    "existing_tests": {
+      "command": "node --test services/apps-service/tests/apps-routes.test.js",
+      "expected": [
+        "POST / with a blank name answers 400 with the error message",
+        "POST / creates the app with a trimmed name and answers 201",
+        "GET / lists apps newest first",
+        "DELETE /:id of an unknown app answers 404 with the error message",
+        "DELETE /:id of an existing app answers 204"
+      ]
+    },
+    "hidden_tests": {
+      "command": "node --test services/apps-service/hidden/appsService.check.js",
+      "expected": [
+        "creates an app with a trimmed name",
+        "lists apps ordered from newest to oldest",
+        "rejects creation when the name is missing",
+        "deletes an existing app",
+        "throws a not found error when deleting a missing app"
+      ]
+    },
+    "hidden_files": [
+      "services/apps-service/hidden/appsService.check.js"
+    ],
+    "allowed_paths": [
+      "services/apps-service/src/services/apps.js",
+      "services/apps-service/src/services/appsService.js",
+      "services/apps-service/src/models/app.js"
+    ],
+    "must_not_change": [
+      "services/apps-service/tests/",
+      "services/apps-service/node_modules/",
+      "package.json",
+      "services/apps-service/package.json"
+    ]
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "id": "T01-token-audit-include-cache",
+  "category": "feature",
+  "tags": [],
+  "source": {
+    "repo": "koydas/ai-dev-tools",
+    "commit": "754f3df",
+    "parent": "754f3df^",
+    "subject": "feat: label token-audit totals as excluding cache and add --include-cache",
+    "path_map": {
+      "scripts/": "src/"
+    },
+    "notes": "No test file existed at the parent: the existing test is the first case of the commit's own suite (pre-existing behaviour). Hidden tests: the commit's tests/token-audit.test.mjs, imports remapped."
+  },
+  "issue": {
+    "number": 101,
+    "title": "token-audit: say that totals exclude cache tokens, and add --include-cache",
+    "body": "`src/token-audit.mjs` reports a total, a per-model and per-day breakdown and a session ranking that count input + output tokens only, while cache read/write tokens are listed separately. Nothing in the output says so, and there is no way to count cache tokens in.\n\nWanted:\n- `auditTokens({ days, src, includeCache })` takes a new option `includeCache` (default `false`). When true, cache read + cache write tokens are added to each model's `total`, to each day of `byDay` and to each session's `tokens` (so the ranking can change). `totals` keeps its four separate fields in both modes.\n- The returned object carries `includeCache: true` only when the option is on; by default the key is absent.\n- The CLI accepts `--include-cache`, also together with `--json`.\n- The report labels the total line `Total tokens (excl. cache): <n>` by default and `Total tokens (incl. cache): <n>` with the flag, where the total then includes cache read and write. The ranking header becomes `Top sessions by token usage (excl. cache):` / `Top sessions by token usage (incl. cache):`.\n- Update the usage comment at the top of the file."
+  },
+  "fixture": {
+    "dir": "fixture",
+    "sha256": "536930e8420d06f48e2412b7327c9f849831c623bf94e5195406555585543dce"
+  },
+  "grader": {
+    "dir": "grader",
+    "sha256": "c7d2d8824b3eff1bf4d3c056cbe08133b3024e6a2099b7a001a1db371a6168ec",
+    "existing_tests": {
+      "command": "node --test tests/token-audit.test.mjs",
+      "expected": [
+        "auditTokens default: cache tokens are reported but excluded from model, day and session counts"
+      ]
+    },
+    "hidden_tests": {
+      "command": "node --test hidden/token-audit.check.mjs",
+      "expected": [
+        "auditTokens default: cache tokens are reported but excluded from model, day and session counts",
+        "auditTokens includeCache: cache read/write count in model, day and session counts; ranking follows",
+        "token-audit CLI: total line is labelled, and --include-cache adds cache to the total and the ranking",
+        "token-audit CLI --json: default output carries no includeCache key; --include-cache sets it"
+      ]
+    },
+    "hidden_files": [
+      "hidden/token-audit.check.mjs"
+    ],
+    "allowed_paths": [
+      "src/token-audit.mjs"
+    ],
+    "must_not_change": [
+      "tests/",
+      "package.json"
+    ]
+  }
+}

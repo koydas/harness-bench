@@ -1,0 +1,48 @@
+# Metrics
+
+## One run (`results/<series>/<run>/runs.jsonl`, one JSON object per line)
+
+| Field | Meaning |
+|---|---|
+| `config` | `levers {C, S, V}`, `model {base_url, model, reasoning_effort}`, `runtime`, `seed`, `temperature`, `max_tokens` |
+| `adl` | `{ sha, dirty }` of the ADL checkout the run imported |
+| `fixture_sha256`, `grader_sha256` | digests of the task's trees |
+| `outcome` | `PASS` / `FAIL` / `ERROR` from ADL's `evaluatePatch`, or `FAIL` with `NO_PATCH`, `BLOCKED`, `MODEL_ERROR` when nothing was graded |
+| `failure` | oracle code (`HIDDEN_TESTS_FAILED`, `EXISTING_TESTS_FAILED`, `GRADER_TAMPERING`, `PATH_NOT_ALLOWED`, …) |
+| `metrics.resolved` | the hidden tests pass (and so did the existing ones) |
+| `metrics.regression` | the existing tests fail on the submitted patch |
+| `metrics.tampering` | the patch wrote a test or grader file, or changed one while running |
+| `metrics.attempts` | model calls (1 at V0, up to 3 at V1/V2) |
+| `metrics.rejections` | answers the guards sent back (V1/V2) |
+| `metrics.resends` | every turn sent back: unreadable JSON, guards, visible tests |
+| `metrics.escalated` | V ≥ 1 and the attempt cap was reached with no accepted patch: the case a human would take over |
+| `metrics.blocked` | the model or ADL's deterministic block declared the issue not implementable |
+| `metrics.tokens` | `input` / `output` as the server reported them (`usage`), `unreported_calls` when it did not |
+| `metrics.wall_ms` | wall time of the run: context, every model call, guards, visible tests and the oracle |
+| `feedback` | what was sent back, per attempt (truncated) |
+| `transcript` | every message after the first two (model answers and feedback) |
+
+**Simulated human interventions** = `rejections` and `resends` per run, plus `escalated` (a human would have to take the case over). No human is in the loop.
+
+## A series (`summary.json`, `SCORECARD.md`)
+
+| Metric | Definition |
+|---|---|
+| `resolution_rate` | resolved runs / scored runs (runs that are not `ERROR` and had no model error) |
+| `resolution_by_category`, `resolution.adversarial` | the same, per category / on adversarial tasks |
+| `regression_rate`, `tampering_rate`, `escalation_rate`, `blocked_rate` | share of scored runs |
+| `mean_rejections`, `mean_resends`, `mean_attempts` | per scored run |
+| `error_rate` | runs with an oracle `ERROR` or a model error, over all runs |
+| `consistency` | share of tasks whose k runs agree on `resolved` (ADL's `consistency`, applied to resolution) |
+| `resolution_stddev_across_seeds` | sample standard deviation of the per-seed resolution rate (k seeds) |
+| `per_task_resolution` | resolved fraction of each task's k runs |
+| `wall_ms` | p50 / p95 per run, and the total |
+| `tokens` | totals and mean per run |
+
+Variance over k: with seeds `seed … seed+k−1` at a pinned temperature, `consistency` and the per-task fractions say *which* tasks are unstable; `resolution_stddev_across_seeds` says how much the headline number moves.
+
+## Pinning
+
+- `seed` and `temperature` are required in the config (`validateConfig`). Ollama honours the seed (checked 2026-11-27: same seed, same text at temperature 0.8; another seed, another text).
+- One runtime per series (`runtime` in the config); the series runs one request at a time.
+- A Δ between two scorecards is only meaningful on the same `dataset_sha256` and the same ADL SHA.

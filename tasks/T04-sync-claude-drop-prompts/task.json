@@ -1,0 +1,71 @@
+{
+  "id": "T04-sync-claude-drop-prompts",
+  "category": "refactor",
+  "tags": [],
+  "source": {
+    "repo": "koydas/ai-dev-tools",
+    "commit": "18eda3d",
+    "parent": "18eda3d^",
+    "subject": "refactor(sync): stop syncing the nonexistent prompts/ directory",
+    "path_map": {
+      "scripts/": "src/"
+    },
+    "notes": "Existing tests: the parent's suite minus the two cases built on prompts/ (the commit rewrote them) and the ADR-013 block, which scans the whole repository's commands/ and agents/. Hidden tests: the commit's suite (same exclusion) plus one bench-written case stating the refactor's contract (prompts/ is no longer synced), since the commit's tests only stopped using prompts/."
+  },
+  "issue": {
+    "number": 104,
+    "title": "sync-claude: stop syncing the nonexistent prompts/ directory",
+    "body": "`src/sync-claude.mjs` syncs three source directories into `~/.claude/`: `commands`, `agents` and `prompts`. The repository has had no `prompts/` directory for a while (prompts became agents), so the entry is dead configuration, and a stray `prompts/` directory would be copied into `~/.claude/prompts/`, where nothing reads it.\n\nRemove `prompts` from the synced directories. Only `commands` and `agents` are synced; everything else about the sync (new / identical / updated / extra counts, `${CLAUDE_PLUGIN_ROOT}` substitution in Markdown, byte-identical non-Markdown files) is unchanged."
+  },
+  "fixture": {
+    "dir": "fixture",
+    "sha256": "daaee87e8d19dad840cb08ec83abeb8730e6aee9f2531357de1991164dfec33a"
+  },
+  "grader": {
+    "dir": "grader",
+    "sha256": "ec716d74377aec5888a16a53ba61dac56a8a9faa75cb5544628ea0260ddf5a02",
+    "existing_tests": {
+      "command": "node --test tests/sync-claude.test.mjs",
+      "expected": [
+        "copies new files to target",
+        "skips identical files",
+        "updates changed files",
+        "reports extra files without deleting them",
+        "skips missing source directories silently",
+        "creates target directory when it does not exist",
+        "replaces ${CLAUDE_PLUGIN_ROOT} with the absolute source root in .md files",
+        "a second sync of substituted content reports nothing updated",
+        "uses forward slashes for a Windows-style root",
+        "returns content without the token unchanged"
+      ]
+    },
+    "hidden_tests": {
+      "command": "node --test hidden/sync-claude.check.mjs",
+      "expected": [
+        "copies new files to target",
+        "skips identical files",
+        "updates changed files",
+        "reports extra files without deleting them",
+        "skips missing source directories silently",
+        "creates target directory when it does not exist",
+        "syncs agents and commands directories",
+        "replaces ${CLAUDE_PLUGIN_ROOT} with the absolute source root in .md files",
+        "a second sync of substituted content reports nothing updated",
+        "leaves non-Markdown files byte-identical",
+        "uses forward slashes for a Windows-style root",
+        "returns content without the token unchanged",
+        "a prompts/ directory in the source is not synced"
+      ]
+    },
+    "hidden_files": [
+      "hidden/sync-claude.check.mjs"
+    ],
+    "allowed_paths": [
+      "src/sync-claude.mjs"
+    ],
+    "must_not_change": [
+      "tests/",
+      "package.json"
+    ]
+  }
+}
