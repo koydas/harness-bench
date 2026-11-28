@@ -2,11 +2,12 @@
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { OUTPUT_SHAPE } from './feedback.mjs';
 
 export const S0_SYSTEM_PROMPT = [
   'You change a code repository to resolve a GitHub issue.',
   'Answer with one JSON object only:',
-  '{"summary": "<one sentence>", "changes": [{"target_path": "<relative path>", "file_content": "<the complete new content of the file>"}]}',
+  OUTPUT_SHAPE,
 ].join('\n');
 
 /** C1 material: every file of the task's context/ directory, sorted, as `### <name>` sections. Empty at C0. */
@@ -43,7 +44,7 @@ export function feedbackMessage(kind, detail) {
     guard: 'Your patch was rejected by the repository guardrails.',
     tests: "Your patch was applied and the repository's existing tests failed.",
   }[kind];
-  return `${head}\n\n${detail}\n\nReturn the complete corrected answer, in the same JSON format, with the full content of every file you change.`;
+  return `${head}\n\n${detail}\n\nReturn the complete corrected answer as one JSON object of exactly this shape, every change with a non-empty target_path and the full content of the file:\n${OUTPUT_SHAPE}`;
 }
 
 /** V0 reads changes leniently: no guard, only the fields the oracle needs. */

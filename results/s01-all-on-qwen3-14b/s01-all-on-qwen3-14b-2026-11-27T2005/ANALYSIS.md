@@ -22,11 +22,13 @@ Companion to [`SCORECARD.md`](SCORECARD.md). **[F]** observed, **[H]** hypothesi
 
 **[I]** In this configuration, closed verification is not an on/off property: it is worth the coverage of the visible tests, and it can block a correct solution. The next series should measure V with its coverage, not only as a level.
 
-## Defects of the bench found by this series (to fix before s02)
+## Defects of the bench found by this series
 
-1. **[F]** V2 sends back the **last 4,000 characters** of the TAP output (`runVisibleTests`, `src/runner.mjs`). On T09 that tail is mostly Node stack frames: the failing test's name and assertion are not in it. Fix: send the names of the failing tests and their first assertion message.
-2. **[F]** ADL's guard messages are sent verbatim. "changes[1] missing non-empty target_path" names the field without the expected shape; this model never recovered from it. **[H]** Restating the output schema with the rejection would change T09's outcome. That is an S/V interaction worth measuring, not a fix to slip in unannounced.
-3. **[F]** The power mode changed during the series (switched to "performance" after the first run). Throughput on comparable work went from 11.9 to 20.3 output tokens/s. Wall-time figures of s01 are therefore not homogeneous; resolution, rejections and tokens are unaffected. Fix: record the power mode (`pmset -g`) in every series and pin it like the runtime.
+All three are fixed for `s02` (ADR-0002 amendment of 2026-11-27, `record_version` 2). This series keeps the version 1 behaviour described here and is not rerun.
+
+1. **[F]** V2 sends back the **last 4,000 characters** of the TAP output (`runVisibleTests`, `src/runner.mjs`). On T09 that tail is mostly Node stack frames: the failing test's name and assertion are not in it. Fix: send the names of the failing tests and their first assertion message. **Fixed:** `src/feedback.mjs` sends, per failing test, its name, error, expected / actual and first repository frame; on s01's T01 answer it surfaces the syntax error, on T09 the failing assertions.
+2. **[F]** ADL's guard messages are sent verbatim. "changes[1] missing non-empty target_path" names the field without the expected shape; this model never recovered from it. **[H]** Restating the output schema with the rejection would change T09's outcome. That is an S/V interaction worth measuring, not a fix to slip in unannounced. **Fixed, announced:** every feedback turn now restates the output shape (ADR-0002 amendment). Guard messages stay ADL's, verbatim.
+3. **[F]** The power mode changed during the series (switched to "performance" after the first run). Throughput on comparable work went from 11.9 to 20.3 output tokens/s. Wall-time figures of s01 are therefore not homogeneous; resolution, rejections and tokens are unaffected. Fix: record the power mode (`pmset -g`) in every series and pin it like the runtime. **Fixed:** `src/host.mjs` records it at both ends of each run; `configs/s02-all-on-qwen3-14b.json` pins high-performance on AC power.
 
 ## Not verified
 

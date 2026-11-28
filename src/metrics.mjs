@@ -33,6 +33,8 @@ export function summarizeSeries(records) {
   const seedRates = Object.values(bySeed).map((rs) => mean(rs.map((r) => (r.metrics.resolved ? 1 : 0))));
 
   const wall = records.map((r) => r.metrics.wall_ms);
+  // Every power mode / source seen at either end of a run: more than one value means wall times mix conditions.
+  const seen = (key) => [...new Set(records.flatMap((r) => (r.host ? [r.host.start?.[key], r.host.end?.[key]] : [])).map((v) => v ?? 'unknown'))];
   return {
     n_tasks: Object.keys(byTask).length,
     n_runs: records.length,
@@ -60,5 +62,6 @@ export function summarizeSeries(records) {
       mean_per_run: round(mean(records.map((r) => r.metrics.tokens.input + r.metrics.tokens.output)), 1),
     },
     wall_ms: { p50: percentile(wall, 50), p95: percentile(wall, 95), total: wall.reduce((a, b) => a + b, 0) },
+    host: { power_modes: seen('power_mode'), power_sources: seen('power_source'), runs_without_host: records.filter((r) => !r.host).length },
   };
 }

@@ -51,6 +51,13 @@ export function toScorecardRun({ meta, summary }) {
   };
 }
 
+function hostLine(h) {
+  if (!h || h.runs_without_host === undefined) return '— (not recorded)';
+  if (h.runs_without_host > 0 && h.power_modes.length <= 1) return `— (not recorded on ${h.runs_without_host} runs)`;
+  const mixed = h.power_modes.length > 1 || h.power_sources.length > 1;
+  return `${h.power_modes.join(' + ')} / ${h.power_sources.join(' + ')}${mixed ? ' ⚠️ mixed: wall times are not comparable' : ''}`;
+}
+
 export function formatScorecard(run, summary, tasks) {
   const c = run.config;
   const L = c.levers;
@@ -75,6 +82,7 @@ export function formatScorecard(run, summary, tasks) {
     `| resolution std-dev across seeds | ${fmt(run.resolution_stddev_across_seeds)} |`,
     `| wall time p50 / p95 per run (ms) | ${fmt(summary.wall_ms.p50)} / ${fmt(run.latency_p95_ms)} |`,
     `| wall time, whole series | ${(summary.wall_ms.total / 60000).toFixed(1)} min |`,
+    `| host power mode / source | ${hostLine(summary.host)} |`,
     `| tokens in / out (${run.tokens_source}) | ${run.tokens_est.in} / ${run.tokens_est.out} |`,
     `| tokens per run (mean) | ${fmt(summary.tokens.mean_per_run)} |`,
     `| cost | — (local runtime) |`,

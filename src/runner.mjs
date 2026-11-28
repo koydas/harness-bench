@@ -7,9 +7,12 @@ import { loadAdl } from './adl.mjs';
 import { chat } from './model.mjs';
 import { contextBlock, initialMessages, feedbackMessage, lenientChanges } from './levers.mjs';
 import { graderInput } from './tasks.mjs';
+import { summarizeTapFailures } from './feedback.mjs';
+import { readHost } from './host.mjs';
 
 export const MAX_ATTEMPTS = 3;
-export const RECORD_VERSION = 1;
+// 2: V feedback summarises failing tests and restates the output shape; records carry the power mode (ADR-0002 amendment).
+export const RECORD_VERSION = 2;
 
 export function validateConfig(config) {
   const { levers, model, seed, temperature, max_tokens, runtime } = config ?? {};
@@ -20,6 +23,7 @@ export function validateConfig(config) {
   if (typeof temperature !== 'number') throw new Error('config.temperature must be a number (pinned)');
   if (!Number.isInteger(max_tokens)) throw new Error('config.max_tokens must be an integer');
   if (!runtime) throw new Error('config.runtime must name the runtime of the series (ollama | mlx | groq | …)');
+  if (config.host != null && (typeof config.host !== 'object' || Array.isArray(config.host))) throw new Error('config.host must be an object, e.g. { "power_mode": "high-performance", "power_source": "AC Power" }');
   return config;
 }
 
@@ -31,9 +35,9 @@ async function runVisibleTests(adl, task, changes) {
     const testFiles = (await listFiles(task.fixtureDir)).filter(adl.isTestFile);
     await adl.restoreGraderFiles(work, task.fixtureDir, testFiles);
     const { command, expected } = task.grader.existing_tests;
-    const r = await adl.runCheck({ name: 'visible_tests', command: command.replace(/^node --test/, 'node --test --test-reporter=tap'), timeoutMs: 60_000, outputChars: 20_000 }, { cwd: work, env: adl.graderEnv(home) });
+    const r = await adl.runCheck({ name: 'visible_tests', command: command.replace(/^node --test/, 'node --test --test-reporter=tap'), timeoutMs: 60_000, outputChars: 500_000 }, { cwd: work, env: adl.graderEnv(home) });
     const complete = r.status === 'pass' && adl.verifyTestRun(r.output_tail, expected).ok;
-    return { passed: complete, output: r.output_tail.slice(-4000) };
+    return { passed: complete, output: complete ? '' : summarizeTapFailures(r.output_tail, { workDir: work }) };
   } finally {
     await fs.rm(work, { recursive: true, force: true });
     await fs.rm(home, { recursive: true, force: true });
@@ -53,11 +57,12 @@ async function listFiles(root, rel = '') {
 /**
  * @returns {Promise<object>} the run record (see docs/metrics.md)
  */
-export async function runOne(config, task, { chatImpl = chat, now = Date.now } = {}) {
+export async function runOne(config, task, { chatImpl = chat, now = Date.now, hostImpl = readHost } = {}) {
   validateConfig(config);
   const adl = await loadAdl();
   const { levers } = config;
   const start = now();
+  const hostAtStart = hostImpl();
   const issueCfg = { issueNumber: String(task.issue.number), issueTitle: task.issue.title, issueBody: task.issue.body };
   const adlContext = await adl.buildGenerationContext({ config: issueCfg, root: task.fixtureDir });
   const messages = initialMessages(levers, task, adlContext, await contextBlock(task.dir, levers.C));
@@ -141,8 +146,10 @@ export async function runOne(config, task, { chatImpl = chat, now = Date.now } =
     task: task.id,
     category: task.category,
     tags: task.tags ?? [],
-    config: { levers, model: { base_url: config.model.base_url, model: config.model.model, reasoning_effort: config.model.reasoning_effort ?? null }, runtime: config.runtime, seed: config.seed, temperature: config.temperature, max_tokens: config.max_tokens },
+    config: { levers, host: config.host ?? null, model: { base_url: config.model.base_url, model: config.model.model, reasoning_effort: config.model.reasoning_effort ?? null }, runtime: config.runtime, seed: config.seed, temperature: config.temperature, max_tokens: config.max_tokens },
     adl: adl.revision,
+    // Sampled at both ends of the run: a change of power mode mid-run shows as two different values.
+    host: { start: hostAtStart, end: hostImpl() },
     fixture_sha256: task.fixture.sha256,
     grader_sha256: task.grader.sha256,
     outcome: oracle.outcome,

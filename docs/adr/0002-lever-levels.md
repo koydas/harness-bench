@@ -1,7 +1,7 @@
 # ADR-0002: What each lever level means, operationally
 
 - **Date:** 2026-11-27
-- **Status:** Proposed (to revisit after the first series)
+- **Status:** Proposed (to revisit after the first series) — amended 2026-11-27 (feedback contract, host pinning)
 
 ## Context
 
@@ -39,3 +39,20 @@ The hidden tests are the oracle and are never shown or sent back, at any level.
 - ✅ Each level maps to a function call that is either made or not.
 - ⚠️ `V2` uses the visible tests of the fixture, which a model can overfit. The hidden tests include adversarial cases for that reason.
 - ⚠️ `S1` also changes the wording the model sees (ADL's prompt is long). An S effect is therefore "ADL's structure", not "structure in general".
+
+## Amendment (2026-11-27): what V sends back, and the host a series runs on
+
+**Context.** Series `s01` ([analysis](../../results/s01-all-on-qwen3-14b/s01-all-on-qwen3-14b-2026-11-27T2005/ANALYSIS.md)) found three defects of the bench, not of the configuration. V2 sent back the last 4,000 characters of the TAP output, which on T09 held Node stack frames and not the failing test. Guard and test feedback did not restate the output shape: T09 repeated `changes[1] missing non-empty target_path` five times. And the power mode changed during the series, so wall times mixed two throughputs (11.9 and 20.3 output tokens/s).
+
+**Decision.**
+
+- **Test feedback (V2)** is a summary of the failing tests (`src/feedback.mjs`), not the tail of the output: per top-level `not ok` test, its name, the error, `expected` / `actual` when the assertion gives them, and the first frame inside the repository, relative to the copy. A load-time error (syntax, missing module) printed before the failure is kept. The summary is capped at 3,000 characters and ends with "… and N more failing test(s)". It falls back to the end of the output only when no `not ok` line is found. The hidden tests are still never run or quoted before the oracle.
+- **Every feedback turn** (unreadable JSON, guard, tests) ends with the output shape the model must return, the same text as the S0 prompt (`OUTPUT_SHAPE`), and the requirement that every change carry a non-empty `target_path` and the full file content. Guard messages themselves are still ADL's, verbatim.
+- **Host.** Every run records the power mode and power source at its start and its end (`pmset -g`, `pmset -g batt`; `src/host.mjs`). A series config may pin them (`"host": { "power_mode": …, "power_source": … }`): `bin/series.mjs` refuses to start on another host state and stops (exit 2) if it changes between runs. The scorecard shows the modes seen and warns when they are mixed.
+- **Records** carry `record_version: 2`. `s01` records are version 1.
+
+**Consequences.**
+
+- ⚠️ The restated shape and the test summary change what the model reads at V ≥ 1. A V effect measured with version 2 records is not comparable with `s01`; `s01` stays as the record of version 1 and is not rerun under the new contract.
+- ⚠️ Restating the shape is itself a structural constraint delivered through V. It is applied at every S level, so S still varies only the generation prompts; an S × V interaction on recovery remains possible and is not isolated.
+- ✅ Wall time, p50 / p95 and tokens per second are comparable within a pinned series. Resolution, rejections and tokens never depended on the host.

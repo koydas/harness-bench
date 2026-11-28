@@ -14,6 +14,7 @@ import { listTasks } from '../src/tasks.mjs';
 import { runOne, validateConfig } from '../src/runner.mjs';
 import { summarizeSeries } from '../src/metrics.mjs';
 import { datasetDigest, toScorecardRun, formatScorecard } from '../src/scorecard.mjs';
+import { readHost, assertHost } from '../src/host.mjs';
 
 const { values } = parseArgs({ options: { config: { type: 'string' }, task: { type: 'string', multiple: true }, k: { type: 'string' }, out: { type: 'string', default: path.join(BENCH_ROOT, 'results') } } });
 if (!values.config) throw new Error('--config is required');
@@ -29,6 +30,11 @@ for (const t of tasks) {
   if ((await adl.digestTree(t.graderDir)) !== t.grader.sha256) throw new Error(`${t.id}: grader digest drift (run bin/pin-task.mjs)`);
 }
 
+// The host is part of the series' conditions (ADR-0002 amendment): a pinned power mode or source is checked before
+// the first run and after every run, and the series stops rather than mixing conditions.
+const hostAtStart = readHost();
+assertHost(base.host, hostAtStart, 'at the start');
+
 const runId = `${base.series}-${new Date().toISOString().replace(/[:.]/g, '').slice(0, 15)}`;
 const dir = path.join(values.out, base.series, runId);
 await fs.mkdir(dir, { recursive: true });
@@ -40,12 +46,18 @@ for (const task of tasks) {
     const rec = await runOne(config, task);
     records.push(rec);
     await fs.appendFile(runsFile, `${JSON.stringify(rec)}\n`);
+    try {
+      assertHost(base.host, rec.host.end, `after ${task.id} seed=${config.seed}`);
+    } catch (err) {
+      console.error(`${err.message}: series stopped, ${records.length} runs kept in ${runsFile}`);
+      process.exit(2);
+    }
     console.log(`${task.id} seed=${config.seed} ${rec.outcome}${rec.failure ? ` ${rec.failure}` : ''} attempts=${rec.metrics.attempts} resends=${rec.metrics.resends} ${(rec.metrics.wall_ms / 1000).toFixed(1)}s`);
   }
 }
 
 const summary = summarizeSeries(records);
-const meta = { run_id: runId, ts: new Date().toISOString(), series: base.series, runtime: base.runtime, config: records[0].config, adl: adl.revision, dataset_sha256: datasetDigest(tasks) };
+const meta = { run_id: runId, ts: new Date().toISOString(), series: base.series, runtime: base.runtime, config: records[0].config, adl: adl.revision, dataset_sha256: datasetDigest(tasks), host: { pinned: base.host ?? null, start: hostAtStart, end: readHost() } };
 const run = toScorecardRun({ meta, summary });
 await fs.writeFile(path.join(dir, 'summary.json'), `${JSON.stringify({ meta, summary, scorecard_run: run }, null, 2)}\n`);
 await fs.writeFile(path.join(dir, 'SCORECARD.md'), formatScorecard(run, summary, tasks));

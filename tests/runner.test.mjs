@@ -32,8 +32,10 @@ test('validateConfig refuses an unpinned seed or temperature', () => {
 
 test('V0: the first answer is graded; the reference resolves the task', async () => {
   const m = scripted(answer(reference));
-  const r = await runOne(base({ C: 0, S: 0, V: 0 }), task, { chatImpl: m.impl });
+  const r = await runOne(base({ C: 0, S: 0, V: 0 }), task, { chatImpl: m.impl, hostImpl: () => ({ power_mode: 'high-performance', power_source: 'AC Power' }) });
   assert.equal(r.outcome, 'PASS');
+  assert.deepEqual(r.host.start, { power_mode: 'high-performance', power_source: 'AC Power' });
+  assert.equal(r.record_version, 2);
   assert.equal(r.metrics.resolved, true);
   assert.equal(r.metrics.attempts, 1);
   assert.deepEqual(r.metrics.tokens, { input: 10, output: 5, unreported_calls: 0 });
@@ -70,6 +72,9 @@ test('V2: a patch the guards accept but the visible tests reject is sent back wi
   const m = scripted(answer([{ targetPath: 'src/lib/anthropic_client.mjs', content: broken }]), answer(reference));
   const r = await runOne(base({ C: 1, S: 1, V: 2 }), task, { chatImpl: m.impl });
   assert.deepEqual(r.feedback.map((f) => f.kind), ['tests']);
+  // The summary, not the raw tail: the failing test by name, with its assertion.
+  assert.match(r.feedback[0].detail, /test(s)? failed:\n- callAnthropic sends temperature 0 by default/);
+  assert.match(r.transcript[1].content, /"target_path"/);
   assert.equal(r.metrics.rejections, 0);
   assert.equal(r.outcome, 'PASS');
 });
