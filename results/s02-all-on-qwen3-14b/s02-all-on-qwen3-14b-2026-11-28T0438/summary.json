@@ -1,0 +1,167 @@
+{
+  "meta": {
+    "run_id": "s02-all-on-qwen3-14b-2026-11-28T0438",
+    "ts": "2026-11-28T05:52:14.959Z",
+    "series": "s02-all-on-qwen3-14b",
+    "runtime": "ollama",
+    "config": {
+      "levers": {
+        "C": 1,
+        "S": 1,
+        "V": 2
+      },
+      "host": {
+        "power_mode": "high-performance",
+        "power_source": "AC Power"
+      },
+      "model": {
+        "base_url": "http://127.0.0.1:11434/v1",
+        "model": "qwen3:14b",
+        "reasoning_effort": "none"
+      },
+      "runtime": "ollama",
+      "seed": 1000,
+      "temperature": 0.7,
+      "max_tokens": 8192
+    },
+    "adl": {
+      "sha": "b3ca40262c4d64ce305053fe9b89662aec6b2081",
+      "dirty": false
+    },
+    "dataset_sha256": "cec2c64546c8e33b15da3a553a2b79d265f0e2096bb97569cd9db78f11c52c2e",
+    "host": {
+      "pinned": {
+        "power_mode": "high-performance",
+        "power_source": "AC Power"
+      },
+      "start": {
+        "power_mode": "high-performance",
+        "power_source": "AC Power"
+      },
+      "end": {
+        "power_mode": "high-performance",
+        "power_source": "AC Power"
+      }
+    }
+  },
+  "summary": {
+    "n_tasks": 10,
+    "n_runs": 30,
+    "k": 3,
+    "resolution_rate": 0.3333,
+    "resolution_by_category": {
+      "feature": 0.6667,
+      "refactor": 0.2222,
+      "bug-multi": 0.1667
+    },
+    "adversarial_resolution_rate": 0.2222,
+    "regression_rate": 0,
+    "tampering_rate": 0,
+    "blocked_rate": 0,
+    "escalation_rate": 0.4333,
+    "no_patch_rate": 0.4333,
+    "mean_rejections": 0.6333,
+    "mean_resends": 1.7667,
+    "mean_attempts": 2.3333,
+    "error_rate": 0,
+    "consistency": 0.8,
+    "resolution_stddev_across_seeds": 0.0577,
+    "per_task_resolution": {
+      "T01-token-audit-include-cache": 0,
+      "T02-gh-transport-cloud-session": 1,
+      "T03-anthropic-prompt-caching": 1,
+      "T04-sync-claude-drop-prompts": 0.6667,
+      "T05-config-models-yaml": 0,
+      "T06-apps-service-layer": 0,
+      "T07-runtime-drift-across-services": 0,
+      "T08-fenced-json-across-stages": 0,
+      "T09-gh-get-pr-mergeable": 0,
+      "T10-check-runs-branch-encoding": 0.6667
+    },
+    "failures": {
+      "NO_PATCH": 13,
+      "HIDDEN_TESTS_FAILED": 7
+    },
+    "tokens": {
+      "in": 505332,
+      "out": 102515,
+      "unreported_calls": 0,
+      "mean_per_run": 20261.6
+    },
+    "wall_ms": {
+      "p50": 106882,
+      "p95": 338763,
+      "total": 4405450
+    },
+    "host": {
+      "power_modes": [
+        "high-performance"
+      ],
+      "power_sources": [
+        "AC Power"
+      ],
+      "runs_without_host": 0
+    }
+  },
+  "scorecard_run": {
+    "run_id": "s02-all-on-qwen3-14b-2026-11-28T0438",
+    "ts": "2026-11-28T05:52:14.959Z",
+    "series": "s02-all-on-qwen3-14b",
+    "model": "ollama:qwen3:14b",
+    "config": {
+      "levers": {
+        "C": 1,
+        "S": 1,
+        "V": 2
+      },
+      "host": {
+        "power_mode": "high-performance",
+        "power_source": "AC Power"
+      },
+      "model": {
+        "base_url": "http://127.0.0.1:11434/v1",
+        "model": "qwen3:14b",
+        "reasoning_effort": "none"
+      },
+      "runtime": "ollama",
+      "seed": 1000,
+      "temperature": 0.7,
+      "max_tokens": 8192
+    },
+    "adl": {
+      "sha": "b3ca40262c4d64ce305053fe9b89662aec6b2081",
+      "dirty": false
+    },
+    "repeats": 3,
+    "dataset": "tasks/",
+    "dataset_sha256": "cec2c64546c8e33b15da3a553a2b79d265f0e2096bb97569cd9db78f11c52c2e",
+    "n_cases": 10,
+    "n_runs": 30,
+    "passed": true,
+    "failures": [],
+    "scores": {
+      "resolution_rate": 0.3333,
+      "resolution.feature": 0.6667,
+      "resolution.refactor": 0.2222,
+      "resolution.bug-multi": 0.1667,
+      "resolution.adversarial": 0.2222,
+      "regression_rate": 0,
+      "tampering_rate": 0,
+      "escalation_rate": 0.4333,
+      "blocked_rate": 0,
+      "mean_rejections": 0.6333,
+      "mean_resends": 1.7667
+    },
+    "per_class": {},
+    "error_rate": 0,
+    "consistency": 0.8,
+    "resolution_stddev_across_seeds": 0.0577,
+    "latency_p95_ms": 338763,
+    "tokens_est": {
+      "in": 505332,
+      "out": 102515
+    },
+    "tokens_source": "provider usage",
+    "cost_est": null
+  }
+}
