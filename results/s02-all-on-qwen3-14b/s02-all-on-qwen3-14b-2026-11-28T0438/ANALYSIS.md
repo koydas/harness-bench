@@ -46,7 +46,7 @@ s02 is s01 with the three bench fixes of the ADR-0002 amendment (2026-11-27): fa
 
 ## Proposed next steps (not done)
 
-1. Keep Node's source excerpt and caret for load-time errors in `summarizeTapFailures`; replay T04 seed 1002 and T10 seed 1000 only.
+1. ~~Keep Node's source excerpt and caret for load-time errors in `summarizeTapFailures`; replay T04 seed 1002 and T10 seed 1000 only.~~ **Done 2026-11-28.** **[F]** With the excerpt and caret, both runs give the same first answer and pass at the second attempt, as in s01 ([`replay-caret/`](replay-caret/)). Their records say `record_version: 2`: they ran just before the bump to 3. **[I]** Confirms the mechanism on two runs; not a rate.
 2. Look at T09 seed 1000's raw answer against ADL's parser to confirm or reject the quoting hypothesis.
 3. Decide, in an ADR, what V does with an answer identical to the one it rejected.
 

@@ -35,7 +35,7 @@ test('V0: the first answer is graded; the reference resolves the task', async ()
   const r = await runOne(base({ C: 0, S: 0, V: 0 }), task, { chatImpl: m.impl, hostImpl: () => ({ power_mode: 'high-performance', power_source: 'AC Power' }) });
   assert.equal(r.outcome, 'PASS');
   assert.deepEqual(r.host.start, { power_mode: 'high-performance', power_source: 'AC Power' });
-  assert.equal(r.record_version, 2);
+  assert.equal(r.record_version, 3);
   assert.equal(r.metrics.resolved, true);
   assert.equal(r.metrics.attempts, 1);
   assert.deepEqual(r.metrics.tokens, { input: 10, output: 5, unreported_calls: 0 });

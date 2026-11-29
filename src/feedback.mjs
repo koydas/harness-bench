@@ -49,6 +49,19 @@ function firstRepoFrame(lines, workDir) {
 }
 
 /**
+ * Node's own excerpt of a load-time error: the source line(s) after the `file://…:N` line, down to the caret line,
+ * with the caret kept in its column. s02 dropped the caret (and, for a single `^`, the line too): T04 seed 1002 and
+ * T10 seed 1000 then resubmitted the same broken line (ADR-0002, amendment 2026-11-28).
+ */
+function sourceExcerpt(before, atIdx) {
+  const caret = before.findIndex((l, i) => i > atIdx && /^\s*\^+\s*$/.test(l));
+  if (caret === -1) return [];
+  const excerpt = before.slice(Math.max(atIdx + 1, caret - 3), caret + 1).map((l) => l.replace(/\s+$/, ''));
+  const indent = Math.min(...excerpt.filter((l) => l.trim()).map((l) => l.match(/^ */)[0].length));
+  return excerpt.map((l) => `    ${l.slice(indent)}`);
+}
+
+/**
  * @param {string} tap  output of `node --test --test-reporter=tap`
  * @param {{ workDir?: string, maxChars?: number }} opts
  * @returns {string} a short, model-readable account of what failed
@@ -79,10 +92,10 @@ export function summarizeTapFailures(tap, { workDir, maxChars = FEEDBACK_MAX_CHA
     const error = readField(block, 'error');
     const loadError = before.find((l) => /(Syntax|Reference|Type)Error|Error:/.test(l));
     if (loadError && (!error || error === 'test failed')) {
-      const at = before.find((l) => /^file:\/\//.test(l));
+      const atIdx = before.findIndex((l) => /^file:\/\//.test(l));
+      const at = atIdx === -1 ? null : before[atIdx];
       out.push(`  load error: ${loadError.trim()}${at ? ` (${firstRepoFrame([at], workDir) ?? at})` : ''}`);
-      const caret = before.findIndex((l) => /\^{2,}/.test(l));
-      if (caret > 0) out.push(`  ${before[caret - 1].trim()}`);
+      out.push(...sourceExcerpt(before, atIdx));
     } else if (error) {
       out.push(`  error: ${error}`);
     }

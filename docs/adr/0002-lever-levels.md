@@ -1,7 +1,7 @@
 # ADR-0002: What each lever level means, operationally
 
 - **Date:** 2026-11-27
-- **Status:** Proposed (to revisit after the first series) — amended 2026-11-27 (feedback contract, host pinning)
+- **Status:** Proposed (to revisit after the first series) — amended 2026-11-27 (feedback contract, host pinning), 2026-11-28 (load-error excerpt)
 
 ## Context
 
@@ -56,3 +56,15 @@ The hidden tests are the oracle and are never shown or sent back, at any level.
 - ⚠️ The restated shape and the test summary change what the model reads at V ≥ 1. A V effect measured with version 2 records is not comparable with `s01`; `s01` stays as the record of version 1 and is not rerun under the new contract.
 - ⚠️ Restating the shape is itself a structural constraint delivered through V. It is applied at every S level, so S still varies only the generation prompts; an S × V interaction on recovery remains possible and is not isolated.
 - ✅ Wall time, p50 / p95 and tokens per second are comparable within a pinned series. Resolution, rejections and tokens never depended on the host.
+
+## Amendment (2026-11-28): load-time errors keep Node's excerpt
+
+**Context.** Series `s02` ([analysis](../../results/s02-all-on-qwen3-14b/s02-all-on-qwen3-14b-2026-11-28T0438/ANALYSIS.md)) gave the same first answer as `s01` in 30 of 30 runs, so its two PASS → FAIL flips (T04 seed 1002, T10 seed 1000) come from the feedback alone. Both were syntax errors. The raw tail of `s01` showed Node's excerpt, the source line with a caret under the fault, and the model fixed it in one resend. The `s02` summary kept at most the line, never the caret, and nothing at all for a single `^`; the model resubmitted the same line.
+
+**Decision.** For a load-time error, the summary keeps Node's excerpt as Node prints it: up to three source lines before the caret line, and the caret line, dedented together so the caret stays in its column. The rest of the 2026-11-27 contract is unchanged. Records carry `record_version: 3`.
+
+**Consequences.**
+
+- ✅ Replayed alone (same seed, same first answer), both runs pass at the second attempt, as in `s01` ([replays](../../results/s02-all-on-qwen3-14b/s02-all-on-qwen3-14b-2026-11-28T0438/replay-caret/)). Two runs show the mechanism, not a rate. They ran before the version bump, so their records say `record_version: 2` although they used this contract.
+- ⚠️ Version 3 records are not comparable with version 2 on V. `s02` stays as the record of version 2.
+- ⚠️ The T09 loop (`changes[1] missing non-empty target_path`) and verbatim repeated answers are not addressed here.

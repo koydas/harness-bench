@@ -79,6 +79,25 @@ test('a file that does not load reports its load error, the file and line, and t
   assert.doesNotMatch(s, /error: test failed/);
 });
 
+test('a load error keeps Node\'s excerpt, caret in its column, even a single caret (T10 seed 1000 in s02)', () => {
+  const tap = [
+    'TAP version 13',
+    `# file://${W}/src/gh-get-check-runs.mjs:48`,
+    "#     if (ref.startsWith('-') || /",
+    `# ${' '.repeat(31)}^`,
+    '# SyntaxError: Invalid regular expression: missing /',
+    `#     at compileSourceTextModule (node:internal/modules/esm/utils:355:16)`,
+    '# Subtest: tests/gh-get-check-runs.test.mjs',
+    'not ok 1 - tests/gh-get-check-runs.test.mjs',
+    '  ---',
+    "  error: 'test failed'",
+    '  ...',
+    '# tests 1',
+  ].join('\n');
+  const s = summarizeTapFailures(tap, { workDir: W });
+  assert.match(s, /\(src\/gh-get-check-runs\.mjs:48\)\n    if \(ref\.startsWith\('-'\) \|\| \/\n {31}\^$/);
+});
+
 test('a run with no failing test line falls back to the end of the output', () => {
   assert.match(summarizeTapFailures('TAP version 13\nKilled\n'), /did not complete[\s\S]*Killed/);
 });
