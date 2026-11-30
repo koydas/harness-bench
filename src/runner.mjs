@@ -9,12 +9,14 @@ import { contextBlock, initialMessages, feedbackMessage, lenientChanges } from '
 import { graderInput } from './tasks.mjs';
 import { summarizeTapFailures } from './feedback.mjs';
 import { readHost } from './host.mjs';
+import { ANSWER_FORMATS, parseBlocks } from './answer_format.mjs';
 
 export const MAX_ATTEMPTS = 3;
 // 2: V feedback summarises failing tests and restates the output shape; records carry the power mode (ADR-0002 amendment).
 // 3: load-time errors keep Node's source excerpt and caret (ADR-0002 amendment of 2026-11-28).
 // 4: load errors and quoted values are shown as written, not with TAP's doubled backslashes.
-export const RECORD_VERSION = 4;
+// 5: answer_format and response_format are part of the config (ADR-0003); the json path is unchanged.
+export const RECORD_VERSION = 5;
 
 export function validateConfig(config) {
   const { levers, model, seed, temperature, max_tokens, runtime } = config ?? {};
@@ -26,8 +28,14 @@ export function validateConfig(config) {
   if (!Number.isInteger(max_tokens)) throw new Error('config.max_tokens must be an integer');
   if (!runtime) throw new Error('config.runtime must name the runtime of the series (ollama | mlx | groq | …)');
   if (config.host != null && (typeof config.host !== 'object' || Array.isArray(config.host))) throw new Error('config.host must be an object, e.g. { "power_mode": "high-performance", "power_source": "AC Power" }');
+  if (!ANSWER_FORMATS.includes(answerFormatOf(config))) throw new Error(`config.answer_format must be one of ${ANSWER_FORMATS.join(', ')}`);
+  if (!['json_object', 'none'].includes(responseFormatOf(config))) throw new Error('config.response_format must be json_object or none');
+  if (answerFormatOf(config) === 'blocks' && responseFormatOf(config) !== 'none') throw new Error('config.response_format must be none with answer_format blocks');
   return config;
 }
+
+const answerFormatOf = (config) => config.answer_format ?? 'json';
+const responseFormatOf = (config) => config.response_format ?? (answerFormatOf(config) === 'json' ? 'json_object' : 'none');
 
 /** V2: the fixture's existing tests on a copy of the patched fixture, existing test files restored first. */
 async function runVisibleTests(adl, task, changes) {
@@ -63,11 +71,13 @@ export async function runOne(config, task, { chatImpl = chat, now = Date.now, ho
   validateConfig(config);
   const adl = await loadAdl();
   const { levers } = config;
+  const answerFormat = answerFormatOf(config);
+  const responseFormat = responseFormatOf(config);
   const start = now();
   const hostAtStart = hostImpl();
   const issueCfg = { issueNumber: String(task.issue.number), issueTitle: task.issue.title, issueBody: task.issue.body };
   const adlContext = await adl.buildGenerationContext({ config: issueCfg, root: task.fixtureDir });
-  const messages = initialMessages(levers, task, adlContext, await contextBlock(task.dir, levers.C));
+  const messages = initialMessages(levers, task, adlContext, await contextBlock(task.dir, levers.C), answerFormat);
 
   const maxAttempts = levers.V === 0 ? 1 : MAX_ATTEMPTS;
   const tokens = { input: 0, output: 0, unreported_calls: 0 };
@@ -81,7 +91,7 @@ export async function runOne(config, task, { chatImpl = chat, now = Date.now, ho
     attempts += 1;
     let reply;
     try {
-      reply = await chatImpl(config.model, { messages, seed: config.seed, temperature: config.temperature, max_tokens: config.max_tokens });
+      reply = await chatImpl(config.model, { messages, seed: config.seed, temperature: config.temperature, max_tokens: config.max_tokens, json: responseFormat === 'json_object' });
     } catch (err) {
       modelError = err.message;
       break;
@@ -92,15 +102,15 @@ export async function runOne(config, task, { chatImpl = chat, now = Date.now, ho
     messages.push({ role: 'assistant', content: reply.content });
     const sendBack = (kind, detail) => {
       events.push({ attempt: attempts, kind, detail: detail.slice(0, 500) });
-      messages.push({ role: 'user', content: feedbackMessage(kind, detail) });
+      messages.push({ role: 'user', content: feedbackMessage(kind, detail, answerFormat) });
     };
 
     let aiOutput;
     try {
-      aiOutput = adl.parseJsonResponse(reply.content);
+      aiOutput = answerFormat === 'blocks' ? parseBlocks(reply.content) : adl.parseJsonResponse(reply.content);
     } catch (err) {
       if (levers.V === 0) break;
-      sendBack('json', err.message.slice(0, 400));
+      sendBack(answerFormat === 'blocks' ? 'format' : 'json', err.message.slice(0, 400));
       continue;
     }
 
@@ -148,7 +158,7 @@ export async function runOne(config, task, { chatImpl = chat, now = Date.now, ho
     task: task.id,
     category: task.category,
     tags: task.tags ?? [],
-    config: { levers, host: config.host ?? null, model: { base_url: config.model.base_url, model: config.model.model, reasoning_effort: config.model.reasoning_effort ?? null }, runtime: config.runtime, seed: config.seed, temperature: config.temperature, max_tokens: config.max_tokens },
+    config: { levers, answer_format: answerFormat, response_format: responseFormat, host: config.host ?? null, model: { base_url: config.model.base_url, model: config.model.model, reasoning_effort: config.model.reasoning_effort ?? null }, runtime: config.runtime, seed: config.seed, temperature: config.temperature, max_tokens: config.max_tokens },
     adl: adl.revision,
     // Sampled at both ends of the run: a change of power mode mid-run shows as two different values.
     host: { start: hostAtStart, end: hostImpl() },

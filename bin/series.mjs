@@ -15,6 +15,7 @@ import { runOne, validateConfig } from '../src/runner.mjs';
 import { summarizeSeries } from '../src/metrics.mjs';
 import { datasetDigest, toScorecardRun, formatScorecard } from '../src/scorecard.mjs';
 import { readHost, assertHost } from '../src/host.mjs';
+import { delimiterConflicts } from '../src/answer_format.mjs';
 
 const { values } = parseArgs({ options: { config: { type: 'string' }, task: { type: 'string', multiple: true }, k: { type: 'string' }, out: { type: 'string', default: path.join(BENCH_ROOT, 'results') } } });
 if (!values.config) throw new Error('--config is required');
@@ -28,6 +29,11 @@ if (!tasks.length) throw new Error('no task selected');
 for (const t of tasks) {
   if ((await adl.digestTree(t.fixtureDir)) !== t.fixture.sha256) throw new Error(`${t.id}: fixture digest drift (run bin/pin-task.mjs)`);
   if ((await adl.digestTree(t.graderDir)) !== t.grader.sha256) throw new Error(`${t.id}: grader digest drift (run bin/pin-task.mjs)`);
+}
+
+if (base.answer_format === 'blocks') {
+  const conflicts = (await Promise.all(tasks.map(delimiterConflicts))).flat();
+  if (conflicts.length) throw new Error(`files hold a block delimiter line (ADR-0003): ${conflicts.join(', ')}`);
 }
 
 // The host is part of the series' conditions (ADR-0002 amendment): a pinned power mode or source is checked before

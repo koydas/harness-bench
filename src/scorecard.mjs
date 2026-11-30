@@ -70,7 +70,7 @@ export function formatScorecard(run, summary, tasks) {
     '',
     `Run **${run.ts.slice(0, 10)}** · model \`${run.model}\` · run \`${run.run_id}\` · ${run.n_cases} tasks × ${run.repeats} repeats · dataset \`${run.dataset_sha256.slice(0, 12)}\` · no gate (baseline)`,
     '',
-    `Configuration: **C${L.C} S${L.S} V${L.V}** · seed ${c.seed}…${c.seed + run.repeats - 1} · temperature ${c.temperature} · max_tokens ${c.max_tokens} · reasoning_effort \`${fmt(c.model.reasoning_effort)}\` · endpoint \`${c.model.base_url}\` · ADL \`${run.adl.sha.slice(0, 12)}\`${run.adl.dirty ? ' (dirty)' : ''}`,
+    `Configuration: **C${L.C} S${L.S} V${L.V}** · seed ${c.seed}…${c.seed + run.repeats - 1} · temperature ${c.temperature} · max_tokens ${c.max_tokens} · answer_format \`${fmt(c.answer_format)}\` · response_format \`${fmt(c.response_format)}\` · reasoning_effort \`${fmt(c.model.reasoning_effort)}\` · endpoint \`${c.model.base_url}\` · ADL \`${run.adl.sha.slice(0, 12)}\`${run.adl.dirty ? ' (dirty)' : ''}`,
     '',
     '| Metric | Value |',
     '|---|---|',
