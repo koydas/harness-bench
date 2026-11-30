@@ -13,7 +13,8 @@ import { readHost } from './host.mjs';
 export const MAX_ATTEMPTS = 3;
 // 2: V feedback summarises failing tests and restates the output shape; records carry the power mode (ADR-0002 amendment).
 // 3: load-time errors keep Node's source excerpt and caret (ADR-0002 amendment of 2026-11-28).
-export const RECORD_VERSION = 3;
+// 4: load errors and quoted values are shown as written, not with TAP's doubled backslashes.
+export const RECORD_VERSION = 4;
 
 export function validateConfig(config) {
   const { levers, model, seed, temperature, max_tokens, runtime } = config ?? {};

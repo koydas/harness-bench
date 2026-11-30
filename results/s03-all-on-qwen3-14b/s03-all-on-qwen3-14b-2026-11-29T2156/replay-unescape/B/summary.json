@@ -1,0 +1,154 @@
+{
+  "meta": {
+    "run_id": "s03-replay-unescape-B-2026-11-29T2345",
+    "ts": "2026-11-29T23:52:22.224Z",
+    "series": "s03-replay-unescape-B",
+    "runtime": "ollama",
+    "config": {
+      "levers": {
+        "C": 1,
+        "S": 1,
+        "V": 2
+      },
+      "host": {
+        "power_mode": "high-performance",
+        "power_source": "AC Power"
+      },
+      "model": {
+        "base_url": "http://127.0.0.1:11434/v1",
+        "model": "qwen3:14b",
+        "reasoning_effort": "none"
+      },
+      "runtime": "ollama",
+      "seed": 1000,
+      "temperature": 0.7,
+      "max_tokens": 8192
+    },
+    "adl": {
+      "sha": "b3ca40262c4d64ce305053fe9b89662aec6b2081",
+      "dirty": false
+    },
+    "dataset_sha256": "e74763bb1b86c35867011ea1304026b95162da1d4d0d347820d2a8ecb025e6c9",
+    "host": {
+      "pinned": {
+        "power_mode": "high-performance",
+        "power_source": "AC Power"
+      },
+      "start": {
+        "power_mode": "high-performance",
+        "power_source": "AC Power"
+      },
+      "end": {
+        "power_mode": "high-performance",
+        "power_source": "AC Power"
+      }
+    }
+  },
+  "summary": {
+    "n_tasks": 2,
+    "n_runs": 2,
+    "k": 1,
+    "resolution_rate": 0.5,
+    "resolution_by_category": {
+      "feature": 0.5
+    },
+    "adversarial_resolution_rate": null,
+    "regression_rate": 0,
+    "tampering_rate": 0,
+    "blocked_rate": 0,
+    "escalation_rate": 0.5,
+    "no_patch_rate": 0.5,
+    "mean_rejections": 0,
+    "mean_resends": 2.5,
+    "mean_attempts": 3,
+    "error_rate": 0,
+    "consistency": 1,
+    "resolution_stddev_across_seeds": null,
+    "per_task_resolution": {
+      "T01-token-audit-include-cache": 0,
+      "T02-gh-transport-cloud-session": 1
+    },
+    "failures": {
+      "NO_PATCH": 1
+    },
+    "tokens": {
+      "in": 48915,
+      "out": 8756,
+      "unreported_calls": 0,
+      "mean_per_run": 28835.5
+    },
+    "wall_ms": {
+      "p50": 173170,
+      "p95": 224996,
+      "total": 398166
+    },
+    "host": {
+      "power_modes": [
+        "high-performance"
+      ],
+      "power_sources": [
+        "AC Power"
+      ],
+      "runs_without_host": 0
+    }
+  },
+  "scorecard_run": {
+    "run_id": "s03-replay-unescape-B-2026-11-29T2345",
+    "ts": "2026-11-29T23:52:22.224Z",
+    "series": "s03-replay-unescape-B",
+    "model": "ollama:qwen3:14b",
+    "config": {
+      "levers": {
+        "C": 1,
+        "S": 1,
+        "V": 2
+      },
+      "host": {
+        "power_mode": "high-performance",
+        "power_source": "AC Power"
+      },
+      "model": {
+        "base_url": "http://127.0.0.1:11434/v1",
+        "model": "qwen3:14b",
+        "reasoning_effort": "none"
+      },
+      "runtime": "ollama",
+      "seed": 1000,
+      "temperature": 0.7,
+      "max_tokens": 8192
+    },
+    "adl": {
+      "sha": "b3ca40262c4d64ce305053fe9b89662aec6b2081",
+      "dirty": false
+    },
+    "repeats": 1,
+    "dataset": "tasks/",
+    "dataset_sha256": "e74763bb1b86c35867011ea1304026b95162da1d4d0d347820d2a8ecb025e6c9",
+    "n_cases": 2,
+    "n_runs": 2,
+    "passed": true,
+    "failures": [],
+    "scores": {
+      "resolution_rate": 0.5,
+      "resolution.feature": 0.5,
+      "resolution.adversarial": null,
+      "regression_rate": 0,
+      "tampering_rate": 0,
+      "escalation_rate": 0.5,
+      "blocked_rate": 0,
+      "mean_rejections": 0,
+      "mean_resends": 2.5
+    },
+    "per_class": {},
+    "error_rate": 0,
+    "consistency": 1,
+    "resolution_stddev_across_seeds": null,
+    "latency_p95_ms": 224996,
+    "tokens_est": {
+      "in": 48915,
+      "out": 8756
+    },
+    "tokens_source": "provider usage",
+    "cost_est": null
+  }
+}

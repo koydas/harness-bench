@@ -98,6 +98,34 @@ test('a load error keeps Node\'s excerpt, caret in its column, even a single car
   assert.match(s, /\(src\/gh-get-check-runs\.mjs:48\)\n    if \(ref\.startsWith\('-'\) \|\| \/\n {31}\^$/);
 });
 
+test('code is shown as the model wrote it: TAP escaping is undone in load errors and quoted values (s01 to s03)', () => {
+  const tap = [
+    'TAP version 13',
+    `# file://${W}/src/a.mjs:21`,
+    String.raw`#   return x.replaceAll('\\', '/'); // \#tag`,
+    '#                       ^^^^',
+    '# SyntaxError: Invalid or unexpected token',
+    'not ok 1 - tests/a.test.mjs',
+    '  ---',
+    "  error: 'test failed'",
+    '  ...',
+    'not ok 2 - throws',
+    '  ---',
+    String.raw`  error: 'bad path C:\\dir #1'`,
+    '  ...',
+    '# tests 2',
+  ].join('\n');
+  const s = summarizeTapFailures(tap, { workDir: W });
+  assert.ok(s.includes(String.raw`    return x.replaceAll('\', '/'); // #tag`), s);
+  assert.ok(s.includes(String.raw`error: bad path C:\dir #1`), s);
+  assert.ok(!s.includes(String.raw`\\`), s);
+});
+
+test('a load error on a tab-indented line keeps its excerpt', () => {
+  const tap = [`# file://${W}/src/a.mjs:2`, String.raw`# \\tconst x = 'a`, String.raw`# \\t          ^^`, '# SyntaxError: Invalid or unexpected token', 'not ok 1 - a', '  ---', "  error: 'test failed'", '  ...'].join('\n');
+  assert.match(summarizeTapFailures(tap, { workDir: W }), /\n    const x = 'a\n {14}\^\^$/);
+});
+
 test('a run with no failing test line falls back to the end of the output', () => {
   assert.match(summarizeTapFailures('TAP version 13\nKilled\n'), /did not complete[\s\S]*Killed/);
 });

@@ -16,10 +16,10 @@ s02 is s01 with the three bench fixes of the ADR-0002 amendment (2026-11-27): fa
 
 | Run | s01 (TAP tail, PASS) | s02 (summary, FAIL) |
 |---|---|---|
-| T04 seed 1002 | **[F]** The tail shows the failing source line **and a caret** under the bad token (`'\\'` inside a string the model had emitted). One resend, fixed. | **[F]** The summary gives `SyntaxError: Invalid or unexpected token (src/sync-claude.mjs:21)` and the line, without the caret. The model resubmits the same broken line three times. |
+| T04 seed 1002 | **[F]** The tail shows the failing source line **and a caret** under the bad token (`'\\'` inside a string the model had emitted). One resend, fixed. | **[F]** The summary gives `SyntaxError: Invalid or unexpected token (src/sync-claude.mjs:21)` and the line, without the caret. The next two answers keep the same syntax error on the same line (the last one adds parentheses). |
 | T10 seed 1000 | **[F]** The tail shows the line and the caret at the unterminated regex. One resend, fixed. | **[F]** The summary gives only `Invalid regular expression: missing / (src/gh-get-check-runs.mjs:48)`, no source line. Two identical resends; the third answer fixes the syntax but fails a visible test, and the cap is reached. |
 
-- **[I]** For load-time syntax errors, Node's source excerpt with its caret was the useful part of the raw tail, and `summarizeTapFailures` drops it (it keeps at most the line, and not always). Defect 1 of s01 was real for assertion failures (T09's tail held only stack frames), but the fix over-corrected for syntax errors.
+- **[H]** For load-time syntax errors, Node's source excerpt with its caret was the useful part of the raw tail, and `summarizeTapFailures` drops it (it keeps at most the line, and not always). Defect 1 of s01 was real for assertion failures (T09's tail held only stack frames), but the fix over-corrected for syntax errors.
 - **[H]** Keeping Node's excerpt (source line + caret) for load errors would recover both runs. Testable on these two runs alone, since the first answer is deterministic.
 
 ## The shape restated: no effect on T09
@@ -46,7 +46,7 @@ s02 is s01 with the three bench fixes of the ADR-0002 amendment (2026-11-27): fa
 
 ## Proposed next steps (not done)
 
-1. ~~Keep Node's source excerpt and caret for load-time errors in `summarizeTapFailures`; replay T04 seed 1002 and T10 seed 1000 only.~~ **Done 2026-11-28.** **[F]** With the excerpt and caret, both runs give the same first answer and pass at the second attempt, as in s01 ([`replay-caret/`](replay-caret/)). Their records say `record_version: 2`: they ran just before the bump to 3. **[I]** Confirms the mechanism on two runs; not a rate.
+1. ~~Keep Node's source excerpt and caret for load-time errors in `summarizeTapFailures`; replay T04 seed 1002 and T10 seed 1000 only.~~ **Done 2026-11-28.** **[F]** With the excerpt and caret, both runs give the same first answer and pass at the second attempt, as in s01 ([`replay-caret/`](replay-caret/)). Their records say `record_version: 2`: they ran just before the bump to 3. **[I]** Both runs recover with the excerpt; that does not isolate the caret, since any change of prompt also changes the sampled answer. See the s03 analysis, which also finds that these lines are shown with doubled backslashes.
 2. Look at T09 seed 1000's raw answer against ADL's parser to confirm or reject the quoting hypothesis.
 3. Decide, in an ADR, what V does with an answer identical to the one it rejected.
 

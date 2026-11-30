@@ -1,7 +1,7 @@
 # ADR-0002: What each lever level means, operationally
 
 - **Date:** 2026-11-27
-- **Status:** Proposed (to revisit after the first series) — amended 2026-11-27 (feedback contract, host pinning), 2026-11-28 (load-error excerpt)
+- **Status:** Proposed (to revisit after the first series) — amended 2026-11-27 (feedback contract, host pinning), 2026-11-28 (load-error excerpt), 2026-11-29 (code shown as written)
 
 ## Context
 
@@ -59,12 +59,24 @@ The hidden tests are the oracle and are never shown or sent back, at any level.
 
 ## Amendment (2026-11-28): load-time errors keep Node's excerpt
 
-**Context.** Series `s02` ([analysis](../../results/s02-all-on-qwen3-14b/s02-all-on-qwen3-14b-2026-11-28T0438/ANALYSIS.md)) gave the same first answer as `s01` in 30 of 30 runs, so its two PASS → FAIL flips (T04 seed 1002, T10 seed 1000) come from the feedback alone. Both were syntax errors. The raw tail of `s01` showed Node's excerpt, the source line with a caret under the fault, and the model fixed it in one resend. The `s02` summary kept at most the line, never the caret, and nothing at all for a single `^`; the model resubmitted the same line.
+**Context.** Series `s02` ([analysis](../../results/s02-all-on-qwen3-14b/s02-all-on-qwen3-14b-2026-11-28T0438/ANALYSIS.md)) gave the same first answer as `s01` in 30 of 30 runs, so its two PASS → FAIL flips (T04 seed 1002, T10 seed 1000) come from the feedback turns. Both were syntax errors. The raw tail of `s01` showed Node's excerpt, the source line with a caret under the fault, and the model fixed it in one resend. The `s02` summary kept at most the line, never the caret, and nothing at all for a single `^`; the next answers kept the same syntax error.
 
 **Decision.** For a load-time error, the summary keeps Node's excerpt as Node prints it: up to three source lines before the caret line, and the caret line, dedented together so the caret stays in its column. The rest of the 2026-11-27 contract is unchanged. Records carry `record_version: 3`.
 
 **Consequences.**
 
-- ✅ Replayed alone (same seed, same first answer), both runs pass at the second attempt, as in `s01` ([replays](../../results/s02-all-on-qwen3-14b/s02-all-on-qwen3-14b-2026-11-28T0438/replay-caret/)). Two runs show the mechanism, not a rate. They ran before the version bump, so their records say `record_version: 2` although they used this contract.
+- ✅ Replayed alone (same seed, same first answer), both runs pass at the second attempt, as in `s01` ([replays](../../results/s02-all-on-qwen3-14b/s02-all-on-qwen3-14b-2026-11-28T0438/replay-caret/)). Two runs do not isolate the excerpt: any change of prompt also changes the sampled answer. `s03` resolves the same 12 runs as `s01`. They ran before the version bump, so their records say `record_version: 2` although they used this contract.
 - ⚠️ Version 3 records are not comparable with version 2 on V. `s02` stays as the record of version 2.
 - ⚠️ The T09 loop (`changes[1] missing non-empty target_path`) and verbatim repeated answers are not addressed here.
+
+## Amendment (2026-11-29): code is shown as the model wrote it
+
+**Context.** Series `s03` ([analysis](../../results/s03-all-on-qwen3-14b/s03-all-on-qwen3-14b-2026-11-29T2156/ANALYSIS.md)) showed that Node's TAP reporter doubles backslashes in its `# ` lines, and that the summary undid it in test names only. In all three series, 9 runs were shown a line they had not written, for T04 and T08 a valid line flagged as a syntax error.
+
+**Decision.** TAP escaping (`\\`, `\#`) is undone in load-error lines and in quoted diagnostic values (`error`, `expected`, `actual`), and a leading tab is restored. Records carry `record_version: 4`.
+
+**Consequences.**
+
+- ⚠️ It does not score better: replayed, the 9 runs resolve 3 against 5 in `s03`. It is kept because feedback that misquotes the code is a defect of the instrument; tuning the wording to the score of these tasks would overfit them.
+- ⚠️ The first answers of 2 of the 9 replays differ from `s03` (same seed, same prompt, another preceding request). Pairing holds between full series run in the same order; a partial replay must check that its first answers match.
+- ⚠️ Version 4 records are not comparable with earlier ones on V. No full series has run under version 4 yet.

@@ -4,7 +4,7 @@
 
 | Field | Meaning |
 |---|---|
-| `record_version` | `3` since the ADR-0002 amendment of 2026-11-28 (load errors keep Node's excerpt); `2` for s02 (test-failure summary, shape restated, host recorded); `1` for s01 |
+| `record_version` | `4` since the ADR-0002 amendment of 2026-11-29 (code shown as written); `3` for s03 (load errors keep Node's excerpt); `2` for s02 (test-failure summary, shape restated, host recorded); `1` for s01 |
 | `config` | `levers {C, S, V}`, `model {base_url, model, reasoning_effort}`, `runtime`, `seed`, `temperature`, `max_tokens`, `host` (the pinned power mode / source, or `null`) |
 | `adl` | `{ sha, dirty }` of the ADL checkout the run imported |
 | `host` | `{ start, end }`: `power_mode`, `power_source` read at both ends of the run |
@@ -46,7 +46,7 @@ Variance over k: with seeds `seed … seed+k−1` at a pinned temperature, `cons
 
 ## Pinning
 
-- `seed` and `temperature` are required in the config (`validateConfig`). Ollama honours the seed (checked 2026-11-27: same seed, same text at temperature 0.8; another seed, another text).
+- `seed` and `temperature` are required in the config (`validateConfig`). Ollama honours the seed (checked 2026-11-27: same seed, same text at temperature 0.8; another seed, another text). The same seed and prompt can still give another text after a different preceding request (2 of 9 replays, 2026-11-29): a partial replay is paired only where its first answers match.
 - One runtime per series (`runtime` in the config); the series runs one request at a time.
 - A Δ between two scorecards is only meaningful on the same `dataset_sha256` and the same ADL SHA.
 - The host can be pinned (`host` in the config, ADR-0002 amendment): the series refuses to start on another power mode or source and stops if it changes. Wall times are only compared within one power mode.

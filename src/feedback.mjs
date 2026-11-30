@@ -10,12 +10,15 @@ export const FEEDBACK_MAX_CHARS = 3000;
 /** The output shape restated with every rejection: ADL's guard messages name a field, not the shape (T09 in s01). */
 export const OUTPUT_SHAPE = '{"summary": "<one sentence>", "changes": [{"target_path": "<relative path>", "file_content": "<the complete new content of the file>"}]}';
 
-// TAP escapes `#` and `\\` in names (ADL's tapEscape): the model sees the names as written in the test file.
-const untap = (n) => n.replace(/\\#/g, '#').replace(/\\\\/g, '\\');
+// Node's TAP reporter escapes `\` and `#` in names and in `# ` lines: the model sees them as written. One pass, so an
+// escaped backslash followed by an escaped `#` is read correctly. A leading tab comes out as `\\t`: the source line of
+// a load error is the only place it matters (no line of source starts with a literal `\t`).
+const untap = (n) => n.replace(/\\([\\#])/g, '$1');
+const untapLine = (l) => l.replace(/^(?:\\\\t)+/, (t) => '\t'.repeat(t.length / 3)).replace(/\\([\\#])/g, '$1');
 
 const unquote = (s) => {
   const t = s.trim();
-  if ((t.startsWith("'") && t.endsWith("'")) || (t.startsWith('"') && t.endsWith('"'))) return t.slice(1, -1).replace(/''/g, "'");
+  if ((t.startsWith("'") && t.endsWith("'")) || (t.startsWith('"') && t.endsWith('"'))) return t.slice(1, -1).replace(/''/g, "'").replace(/\\([\\'"])/g, '$1');
   return t === '~' ? 'null' : t;
 };
 
@@ -57,7 +60,7 @@ function sourceExcerpt(before, atIdx) {
   const caret = before.findIndex((l, i) => i > atIdx && /^\s*\^+\s*$/.test(l));
   if (caret === -1) return [];
   const excerpt = before.slice(Math.max(atIdx + 1, caret - 3), caret + 1).map((l) => l.replace(/\s+$/, ''));
-  const indent = Math.min(...excerpt.filter((l) => l.trim()).map((l) => l.match(/^ */)[0].length));
+  const indent = Math.min(...excerpt.filter((l) => l.trim()).map((l) => l.match(/^\s*/)[0].length));
   return excerpt.map((l) => `    ${l.slice(indent)}`);
 }
 
@@ -80,7 +83,7 @@ export function summarizeTapFailures(tap, { workDir, maxChars = FEEDBACK_MAX_CHA
     const before = [];
     let k = i - 1;
     if (k >= 0 && /^# Subtest: /.test(lines[k])) k -= 1;
-    for (; k >= 0 && /^# (?!Subtest: )/.test(lines[k]); k -= 1) before.unshift(lines[k].slice(2));
+    for (; k >= 0 && /^# (?!Subtest: )/.test(lines[k]); k -= 1) before.unshift(untapLine(lines[k].slice(2)));
     failures.push({ name: untap(m[1]), block, before });
   }
   if (failures.length === 0) {
