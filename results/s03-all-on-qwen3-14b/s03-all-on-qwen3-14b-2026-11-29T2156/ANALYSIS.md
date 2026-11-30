@@ -59,7 +59,7 @@ Raw data: [`replay-unescape/`](replay-unescape/). No feedback shows a doubled ba
 
 1. ~~Undo TAP escaping in load-error lines (record version 4) and replay the 9 runs listed above.~~ **Done 2026-11-29**, above. The version 4 contract is kept because it shows what the model wrote, not because it scores better.
 1. Test a transport without JSON string escaping for code. It is a structural change (S), so it needs its own lever level.
-2. Compare T09 seed 1000's raw answer with ADL's parser.
+2. ~~Compare T09 seed 1000's raw answer with ADL's parser.~~ **Done 2026-11-30:** the parser is faithful, the model splits the answer at a backslash (ADR-0003).
 3. Decide, in an ADR, what V does with an answer identical to the one it rejected (9 of 36 retries).
 
 ## Not verified

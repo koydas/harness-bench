@@ -6,3 +6,4 @@ Format of [autonomous-dev-loop](https://github.com/koydas/autonomous-dev-loop/tr
 |---|---|---|
 | [0001](./0001-drive-autonomous-dev-loop-from-outside.md) | The bench drives autonomous-dev-loop from the outside instead of living in its evals | Proposed |
 | [0002](./0002-lever-levels.md) | What each lever level means, operationally | Proposed |
+| [0003](./0003-code-answers-outside-json-strings.md) | An answer format that carries code outside JSON strings | Proposed |

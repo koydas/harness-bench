@@ -44,6 +44,8 @@ s02 is s01 with the three bench fixes of the ADR-0002 amendment (2026-11-27): fa
 - **[I]** Inside one V level, the wording of the feedback moves the outcome of some runs: V is not only "verification on or off" but also "what the verification says". This is the same finding as s01's (V is worth the coverage of the visible tests), from the other side.
 - **[I]** It also makes a comparison of V levels sensitive to a bench detail. A V0 / V1 / V2 series should fix the feedback contract first, then vary the level.
 
+> **Correction (2026-11-30).** The T09 hypothesis above is wrong about the reader. The raw answer is valid JSON and ADL parses it faithfully: the model closes the `file_content` string right after the backslash of `/^#?(\d+)$/` and opens a second object. Seed 1002 splits at the same place. See ADR-0003.
+
 ## Proposed next steps (not done)
 
 1. ~~Keep Node's source excerpt and caret for load-time errors in `summarizeTapFailures`; replay T04 seed 1002 and T10 seed 1000 only.~~ **Done 2026-11-28.** **[F]** With the excerpt and caret, both runs give the same first answer and pass at the second attempt, as in s01 ([`replay-caret/`](replay-caret/)). Their records say `record_version: 2`: they ran just before the bump to 3. **[I]** Both runs recover with the excerpt; that does not isolate the caret, since any change of prompt also changes the sampled answer. See the s03 analysis, which also finds that these lines are shown with doubled backslashes.
