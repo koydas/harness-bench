@@ -1,7 +1,7 @@
 # ADR-0003: An answer format that carries code outside JSON strings
 
 - **Date:** 2026-11-30
-- **Status:** Proposed (nothing implemented)
+- **Status:** Proposed — amended 2026-11-30 (prediction rejected, `json` kept)
 
 **[F]** observed, **[H]** hypothesis, **[I]** interpretation.
 
@@ -72,3 +72,18 @@ Measured on series `s03` (qwen3:14b, C1 S1 V2), first answers only, so before an
 - ⚠️ One more field multiplies configurations. It stays at one value per study: the C/S/V comparisons run on the format this experiment selects.
 - ⚠️ Without constrained decoding, unreadable answers may appear (0 of 66 today). They are counted, and they cost attempts.
 - ⚠️ Three arms take about 3.5 hours at the pace of s03 (71.5 min per series).
+
+## Amendment (2026-11-30): prediction rejected, `json` kept
+
+**Context.** The three arms ran ([analysis](../../results/s04c-blocks-qwen3-14b/s04c-blocks-qwen3-14b-2026-11-30T1816/ANALYSIS.md)). **[F]** Broken first answers of T04, T08, T09 and T10: A 11 of 12, B 12, C 12. C is above 8, so by Decision 6 the transport hypothesis is rejected; B is above 3, so constrained decoding alone is not the cause. **[F]** 10 of C's 12 are answers the strict reader refuses (unclosed block or Markdown fence) and the other 2 fail `node --check` on a stray fence line. **[F]** Exploratory, after the fact: with the envelope removed, 3 of the 12 are syntactically broken, none at a backslash. **[I]** The hypothesis bundled escaping, which the blocks remove in this sample, with an envelope this model does not keep.
+
+**Decision.**
+
+- **The C/S/V comparisons run on `json` + `json_object`.** Decided on 2026-11-30. `blocks` and `response_format: none` stay available in the code and are not used in those series.
+- **The primary measure, made explicit:** an unreadable answer counts as broken. The script did so before the run and Decision 5 did not say it. Counting only files that could be read would give C 2 of 12 and reward a format that cannot be used.
+
+**Consequences.**
+
+- ⚠️ JSON escaping stays a known bias: 14 of 30 first answers of the baseline are broken, 11 of them at a backslash. Every C/S/V result must state it, because V spends attempts on it.
+- ⚠️ A format that uses the fence the model writes by itself is a new arm with its own prediction, confirmed on tasks that did not suggest it.
+- ⚠️ `finish_reason` is not recorded, so a truncation is not formally told apart from a missing delimiter.
