@@ -1,0 +1,77 @@
+# ADR-0004: Measuring the effects of C, S and V on one model
+
+- **Date:** 2026-11-30
+- **Status:** Proposed (implemented, no series run)
+
+**[F]** observed, **[H]** hypothesis, **[I]** interpretation.
+
+## Context
+
+Every series so far ran with all levers on (C1 S1 V2, ADR-0002). The thesis needs the effect of each lever. The format is now fixed: `json` + `json_object` (ADR-0003, amendment 2026-11-30). This ADR fixes the plan, the measure and the predictions before any run with a lever off.
+
+What is already known from `s04a` (C1 S1 V2, 10 of 30 resolved), and so cannot be predicted:
+
+- **[F]** 4 of its 10 resolved runs pass at the first attempt (T02 seed 1001, T03 ×3). The other 6 (T02 seed 1000, T04 seeds 1000 and 1001, T10 ×3) were resolved after test feedback.
+- **[F]** The first answers of those last 6 all fail the visible tests, which the oracle runs too, so V0 at C1 S1 resolves 4 runs plus at most those whose first answer was rejected by a guard alone and passes the oracle.
+- **[F]** 5 of the 6 runs V recovers (T04, T10) had a first answer broken at a backslash inside a JSON string. **[I]** At C1 S1, V mostly repairs JSON escaping.
+- **[F]** In s01 to s04a, T05, T06 and T07 fail in every run and T03 passes in every run. T06's answers are all rejected by the guards, which also reject the human fix: it is unlikely to pass at V ≥ 1 and may at V0.
+- **[F]** T06 has no `context/` directory: C0 and C1 send it the same messages.
+- **[F]** `s03` and `s04a` differ by 2 resolved runs with identical first answers and only another wording of the feedback. **[I]** A difference of 2 is within what the bench's own details move.
+
+## Decision
+
+1. **Four cells, run live at V2.** Same model, seeds, pinned host, ADL SHA, dataset, task order and feedback contract (v4):
+
+   | Cell | Series | Status |
+   |---|---|---|
+   | C1 S1 | `s04a-json-qwen3-14b` | done |
+   | C0 S1 | `s05a-c0s1-qwen3-14b` | to run |
+   | C1 S0 | `s05b-c1s0-qwen3-14b` | to run |
+   | C0 S0 | `s05c-c0s0-qwen3-14b` | to run |
+
+2. **V0 and V1 are derived, not run.** V changes nothing in the first two messages, and a V1 run is a V2 run up to its first test feedback. So, from the transcripts of a V2 series:
+   - **V0** submits the first answer, read leniently as `src/runner.mjs` does at V0;
+   - **V1** submits the first answer the guards accept; a run whose three answers are all rejected submits none.
+
+   A read-only script (`bin/derive-v.mjs`) regrades those answers with the same oracle, with no model call. Two checks decide whether the derivation is used:
+   - deriving V2 from a series must reproduce every recorded outcome of that series (30 of 30);
+   - one live V0 series at C1 S1 (`s05d-v0-qwen3-14b`) must give `s04a`'s first answers and the derived outcomes in 30 of 30 runs. If it does not, V0 and V1 are run live in every cell.
+
+3. **The V contract is frozen.** No early stop on an answer identical to the one rejected: it is a separate experiment, and it would change V during a study of V.
+
+4. **Records.** Every model call is recorded (`calls`: tokens, duration, `finish_reason`; `record_version: 6`): the ADR-0003 analysis lacked `finish_reason`, and a derived V level needs the tokens of its own calls. No message changes. `s04a` (version 5) stays comparable on outcomes; its tokens cannot be split by call, so no token count is given for its V0 and V1.
+
+5. **Measures.** Primary: resolved runs of 30, per cell and V level. Reported beside it, always:
+   - the same count without T04, T08, T09 and T10 (18 runs), because their first answers are damaged by JSON escaping (ADR-0003);
+   - broken first answers (`bin/first-answers.mjs`), accepted-but-wrong runs, escalations, tokens;
+   - the number of tasks, not runs, behind each difference: the k seeds of a task are not independent.
+
+6. **Predictions, fixed before the runs.** Differences are in resolved runs of 30.
+
+   | # | Claim | Supported if | Rejected if |
+   |---|---|---|---|
+   | P1 | All levers on beats all levers off: C1 S1 V2 − C0 S0 V0 | ≥ +5 (so C0 S0 V0 ≤ 5) | ≤ +2 |
+   | P2 | V helps beyond C1 S1: V2 − V0 in the three new cells | ≥ +3 in all three | ≤ +1 in two or more |
+   | P3 | S helps: mean of S1 − S0 at V2, at C0 and at C1 | ≥ +3 | ≤ 0 |
+   | P4 | C helps: mean of C1 − C0 at V2, at S0 and at S1 | ≥ +3 | ≤ 0 |
+
+   A supported claim must also come from at least 2 tasks; otherwise, and for anything in between, it is inconclusive. The smallest supported difference is 3 because 2 is already seen without any lever change (Context).
+
+7. **Reading the result.** These thresholds screen effects; they are not a significance test (3 discordant pairs all in one direction give p = 0.25 on a sign test). A P2 gain that disappears on the 18 runs without T04, T08, T09 and T10 is reported as a repair of JSON escaping, not as a general effect of V.
+
+## Alternatives Considered
+
+- **One lever off at a time, five live series** (V1, V0, C0, S0, all off; about 4 h 15). Same cost as this plan, without the interactions or V1 in three of the four cells. Rejected.
+- **The full 2 × 2 × 3 grid live** (12 cells). It costs about 8 hours to repeat first answers that are identical. Kept as the fallback of Decision 2.
+- **More tasks first.** Only T01 and T02 can move among the 6 tasks JSON escaping does not touch, if T03, T05, T06 and T07 stay where they are. New tasks would raise the power more than more seeds. Not chosen here because it changes the dataset digest and needs a new baseline; it is the likely next step if the result is inconclusive.
+- **More seeds.** Same tasks, correlated runs, linear cost. Rejected for now.
+
+## Consequences
+
+- ✅ 12 configurations for three live series of about 75 minutes and one of about 30: about 4 h 15 (extrapolated from `s04a`).
+- ✅ V levels of one cell are exactly paired: they share their first answers.
+- ⚠️ C and S comparisons are not paired: the prompts differ, so the first answers do.
+- ⚠️ Low power. 9 runs (T05, T06, T07) have always failed and 3 (T03) always passed, at V ≥ 1. Only large effects can be read, and "no difference" is not "no effect".
+- ⚠️ An S effect is "ADL's prompts", a C effect is "the context files of these tasks" (ADR-0002). V1's guards can reject correct patches (T06), so V2 − V0 can be negative on a task.
+- ⚠️ M is not varied. These series cannot test prediction 1 of the programme (C/S/V matter more than M) or prediction 2 (small model with levers against a frontier model without); they give the C/S/V side of both.
+- ⚠️ The author of the predictions knows the C1 S1 results above. P2 excludes that cell for this reason; P1 does not, so only its C0 S0 V0 side is a prediction.

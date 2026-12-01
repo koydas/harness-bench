@@ -7,7 +7,7 @@ export const DEFAULT_TIMEOUT_MS = 600_000;
 /**
  * @param {{ base_url: string, model: string, api_key?: string, reasoning_effort?: string }} m
  * @param {{ messages: {role: string, content: string}[], seed: number, temperature: number, max_tokens: number, json?: boolean }} call
- * @returns {Promise<{ content: string, usage: { input: number|null, output: number|null }, duration_ms: number }>}
+ * @returns {Promise<{ content: string, finish_reason: string|null, usage: { input: number|null, output: number|null }, duration_ms: number }>}
  */
 export async function chat(m, { messages, seed, temperature, max_tokens, json = true }, { fetchImpl = fetch, timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
   const payload = { model: m.model, messages, seed, temperature, max_tokens };
@@ -36,6 +36,7 @@ export async function chat(m, { messages, seed, temperature, max_tokens, json = 
   const u = raw.usage ?? {};
   return {
     content,
+    finish_reason: raw.choices[0].finish_reason ?? null,
     usage: { input: Number.isInteger(u.prompt_tokens) ? u.prompt_tokens : null, output: Number.isInteger(u.completion_tokens) ? u.completion_tokens : null },
     duration_ms: Date.now() - start,
   };

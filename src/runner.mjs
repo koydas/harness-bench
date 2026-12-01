@@ -16,7 +16,8 @@ export const MAX_ATTEMPTS = 3;
 // 3: load-time errors keep Node's source excerpt and caret (ADR-0002 amendment of 2026-11-28).
 // 4: load errors and quoted values are shown as written, not with TAP's doubled backslashes.
 // 5: answer_format and response_format are part of the config (ADR-0003); the json path is unchanged.
-export const RECORD_VERSION = 5;
+// 6: every model call is recorded with its usage, duration and finish_reason (ADR-0004); no message changes.
+export const RECORD_VERSION = 6;
 
 export function validateConfig(config) {
   const { levers, model, seed, temperature, max_tokens, runtime } = config ?? {};
@@ -81,6 +82,7 @@ export async function runOne(config, task, { chatImpl = chat, now = Date.now, ho
 
   const maxAttempts = levers.V === 0 ? 1 : MAX_ATTEMPTS;
   const tokens = { input: 0, output: 0, unreported_calls: 0 };
+  const calls = [];
   const events = [];
   let submitted = null;
   let blocked = null;
@@ -99,6 +101,7 @@ export async function runOne(config, task, { chatImpl = chat, now = Date.now, ho
     if (reply.usage.input == null || reply.usage.output == null) tokens.unreported_calls += 1;
     tokens.input += reply.usage.input ?? 0;
     tokens.output += reply.usage.output ?? 0;
+    calls.push({ input: reply.usage.input, output: reply.usage.output, finish_reason: reply.finish_reason ?? null, duration_ms: reply.duration_ms ?? null });
     messages.push({ role: 'assistant', content: reply.content });
     const sendBack = (kind, detail) => {
       events.push({ attempt: attempts, kind, detail: detail.slice(0, 500) });
@@ -179,6 +182,7 @@ export async function runOne(config, task, { chatImpl = chat, now = Date.now, ho
       tokens,
       wall_ms: now() - start,
     },
+    calls,
     feedback: events,
     patch_paths: submitted ? submitted.map((c) => c.targetPath) : [],
     blocked,
