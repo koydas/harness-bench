@@ -1,7 +1,7 @@
 # ADR-0004: Measuring the effects of C, S and V on one model
 
 - **Date:** 2026-11-30
-- **Status:** Proposed (implemented, no series run)
+- **Status:** Proposed (implemented, run) — amended 2026-12-02 (result)
 
 **[F]** observed, **[H]** hypothesis, **[I]** interpretation.
 
@@ -75,3 +75,25 @@ What is already known from `s04a` (C1 S1 V2, 10 of 30 resolved), and so cannot b
 - ⚠️ An S effect is "ADL's prompts", a C effect is "the context files of these tasks" (ADR-0002). V1's guards can reject correct patches (T06), so V2 − V0 can be negative on a task.
 - ⚠️ M is not varied. These series cannot test prediction 1 of the programme (C/S/V matter more than M) or prediction 2 (small model with levers against a frontier model without); they give the C/S/V side of both.
 - ⚠️ The author of the predictions knows the C1 S1 results above. P2 excludes that cell for this reason; P1 does not, so only its C0 S0 V0 side is a prediction.
+
+## Amendment (2026-12-02): result
+
+**Context.** The four V2 cells and the live V0 check ran on 2026-12-01; the live V0 and V1 series of every cell on 2026-12-02 ([analysis](../../results/s05c-c0s0-qwen3-14b/s05c-c0s0-qwen3-14b-2026-12-01T0901/ANALYSIS.md)).
+
+**Decision 2 applied: the derivation is refused.** `s05d` gave `s04a`'s first answers and the derived outcomes in 22 of 30 runs. V0 and V1 were run live in every cell (`s05e` to `s05k`). The 8 differences all follow a run in which `s04a` made more than one call: the answer depends on the preceding calls, not on the prompt and the seed alone (hypothesis: server state).
+
+**Result.** Resolved of 30 (V0 / V1 / V2): C1 S1 3 / 3 / 10, C0 S1 3 / 3 / 9, C1 S0 4 / 4 / 6, C0 S0 3 / 3 / 6.
+
+| # | Verdict | Without T04, T08, T09, T10 |
+|---|---|---|
+| P1 | Supported: +7, from T02, T04, T10 | +2 |
+| P2 | Inconclusive: +6, +2, +3; reported as JSON-escaping repair (Decision 7) | +1, +1, +1 |
+| P3 | Supported: mean +3.5, from T04 and T10 only | 0 |
+| P4 | Inconclusive: mean +0.5 | — |
+
+**Consequences.**
+
+- ⚠️ Every supported effect rests on T04 and T10, whose first answers JSON escaping damages. On the 18 other runs no difference reaches the threshold.
+- ⚠️ V1 resolves the same runs as V0 in all four cells: the guards recovered no run.
+- ⚠️ First answers vary with the preceding sequence of calls, so the noise between series is larger than the difference of 2 the thresholds assumed. It must be measured before the next study.
+- ⚠️ Defects found, not fixed during the study: Node's `fetch` drops a response after 300 s although 600 s is set (an answer that runs to `max_tokens` cannot be recorded); test feedback can contain the random path of the grading copy; `bin/derive-v.mjs` crashes on a model-error run.
