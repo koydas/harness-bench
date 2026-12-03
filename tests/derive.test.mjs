@@ -49,6 +49,22 @@ test('a replay that would send another feedback turn than the recorded one is re
   const altered = { ...r, transcript: r.transcript.map((m, i) => (i === 1 ? { ...m, content: 'another message' } : m)) };
   await assert.rejects(deriveRun(altered, task, 2), /departs from the recorded run at answer 2/);
   await assert.rejects(deriveRun({ ...r, config: { ...r.config, levers: { C: 1, S: 1, V: 0 } } }, task, 1), /cannot be derived/);
-  await assert.rejects(deriveRun({ ...r, model_error: 'x' }, task, 0), /model error/);
   await assert.rejects(deriveRun({ ...r, fixture_sha256: 'x' }, task, 0), /task changed/);
+});
+
+test('a run that ended on a model error ends on it at every level that reaches the failed call', async () => {
+  let n = 0;
+  const chatImpl = async () => {
+    n += 1;
+    if (n === 2) throw new Error('model HTTP 500: token repeat limit');
+    return { content: protectedPath, finish_reason: 'stop', usage: { input: 10, output: 5 }, duration_ms: 1 };
+  };
+  const r = await runOne({ runtime: 'test', levers: { C: 1, S: 1, V: 2 }, model: { base_url: 'http://x', model: 'scripted' }, seed: 1, temperature: 0, max_tokens: 100 }, task, { chatImpl, hostImpl: () => null });
+  assert.equal(r.failure, 'MODEL_ERROR');
+  const [v0, v1, v2] = await Promise.all([0, 1, 2].map((V) => deriveRun(r, task, V)));
+  assert.ok(sameVerdict(v2, r));
+  assert.equal(v2.model_error, r.model_error);
+  assert.equal(v1.failure, 'MODEL_ERROR');
+  assert.deepEqual(v0.patch_paths, ['package.json']);
+  assert.equal(v0.model_error, null);
 });

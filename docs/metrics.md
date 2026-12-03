@@ -4,7 +4,7 @@
 
 | Field | Meaning |
 |---|---|
-| `record_version` | `6` since ADR-0004 (`calls` recorded, no message changes); `5` since ADR-0003 (`answer_format` and `response_format` recorded, json path unchanged); `4` since the ADR-0002 amendment of 2026-11-29 (code shown as written); `3` for s03 (load errors keep Node's excerpt); `2` for s02 (test-failure summary, shape restated, host recorded); `1` for s01 |
+| `record_version` | `7` since the ADR-0002 amendment of 2026-12-02 (model calls without the 300 s cut, grading-copy paths relative); `6` since ADR-0004 (`calls` recorded, no message changes); `5` since ADR-0003 (`answer_format` and `response_format` recorded, json path unchanged); `4` since the ADR-0002 amendment of 2026-11-29 (code shown as written); `3` for s03 (load errors keep Node's excerpt); `2` for s02 (test-failure summary, shape restated, host recorded); `1` for s01 |
 | `config` | `levers {C, S, V}`, `model {base_url, model, reasoning_effort}`, `runtime`, `seed`, `temperature`, `max_tokens`, `answer_format`, `response_format` (ADR-0003), `host` (the pinned power mode / source, or `null`) |
 | `adl` | `{ sha, dirty }` of the ADL checkout the run imported |
 | `host` | `{ start, end }`: `power_mode`, `power_source` read at both ends of the run |

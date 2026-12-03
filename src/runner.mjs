@@ -17,7 +17,8 @@ export const MAX_ATTEMPTS = 3;
 // 4: load errors and quoted values are shown as written, not with TAP's doubled backslashes.
 // 5: answer_format and response_format are part of the config (ADR-0003); the json path is unchanged.
 // 6: every model call is recorded with its usage, duration and finish_reason (ADR-0004); no message changes.
-export const RECORD_VERSION = 6;
+// 7: model calls over node:http, no 300 s cut; grading-copy paths relative in test feedback (ADR-0002, 2026-12-02).
+export const RECORD_VERSION = 7;
 
 export function validateConfig(config) {
   const { levers, model, seed, temperature, max_tokens, runtime } = config ?? {};

@@ -1,7 +1,7 @@
 # ADR-0002: What each lever level means, operationally
 
 - **Date:** 2026-11-27
-- **Status:** Proposed (to revisit after the first series) — amended 2026-11-27 (feedback contract, host pinning), 2026-11-28 (load-error excerpt), 2026-11-29 (code shown as written)
+- **Status:** Proposed (to revisit after the first series) — amended 2026-11-27 (feedback contract, host pinning), 2026-11-28 (load-error excerpt), 2026-11-29 (code shown as written), 2026-12-02 (model timeout, relative paths)
 
 ## Context
 
@@ -80,3 +80,20 @@ The hidden tests are the oracle and are never shown or sent back, at any level.
 - ⚠️ It does not score better: replayed, the 9 runs resolve 3 against 5 in `s03`. It is kept because feedback that misquotes the code is a defect of the instrument; tuning the wording to the score of these tasks would overfit them.
 - ⚠️ The first answers of 2 of the 9 replays differ from `s03` (same seed, same prompt, another preceding request). Pairing holds between full series run in the same order; a partial replay must check that its first answers match.
 - ⚠️ Version 4 records are not comparable with earlier ones on V. No full series has run under version 4 yet.
+
+## Amendment (2026-12-02): every answer is recorded, and feedback holds no random path
+
+**Context.** The `s05` series ([analysis](../../results/s05c-c0s0-qwen3-14b/s05c-c0s0-qwen3-14b-2026-12-01T0901/ANALYSIS.md)) found two defects of the bench. Node's `fetch` drops a response whose headers take over 300 s, although the call sets 600 s: at about 26 output tokens/s an answer that runs to `max_tokens` (8192) takes about 315 s, so it was recorded as `fetch failed` and `finish_reason: length` could not be seen (6 runs in `s05`, all T09). And a load error naming a file of the grading copy gave its absolute path, with a random directory name (`eval-grader-XXXXXX`): the model read another text in every replay of the same run (one T05 run in `s04c`, `s05a`, `s05b`, `s05c`).
+
+**Decision.**
+
+- Model calls go through `node:http`, with the configured timeout (600 s) as the only limit.
+- Every mention of the grading copy in test feedback is relative to it: in load errors, frames and the raw tail.
+- A derived V level reproduces a recorded model error when it reaches the failed call (ADR-0004, Decision 2).
+- Records carry `record_version: 7`.
+
+**Consequences.**
+
+- ✅ A truncated answer is recorded with its `finish_reason`, not lost as a model error.
+- ⚠️ Answers that took more than 300 s now reach the oracle or the guards: a version 7 series can differ from version 6 on T08 and T09 without any lever change.
+- ⚠️ Version 7 is not comparable with version 6 on the feedback text of the runs that had a leaked path. A new V2 baseline is needed before comparing.

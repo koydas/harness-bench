@@ -10,13 +10,14 @@ import { runOne } from './runner.mjs';
  */
 export async function deriveRun(record, task, V) {
   if (V > record.config.levers.V) throw new Error(`V${V} cannot be derived from a V${record.config.levers.V} run`);
-  if (record.model_error) throw new Error(`${record.task} seed=${record.config.seed}: the run ended on a model error`);
   if (record.fixture_sha256 !== task.fixture.sha256 || record.grader_sha256 !== task.grader.sha256) throw new Error(`${record.task}: the task changed since the run`);
   const answers = record.transcript.filter((m) => m.role === 'assistant');
   let n = 0;
   const problem = { message: null };
   const chatImpl = async (_model, { messages }) => {
     const sent = messages.slice(2).map(({ role, content }) => ({ role, content }));
+    // The call that failed in the recorded run fails again: the level ends on the same model error.
+    if (!answers[n] && record.model_error && isDeepStrictEqual(sent, record.transcript)) throw new Error(record.model_error);
     if (!answers[n] || !isDeepStrictEqual(sent, record.transcript.slice(0, sent.length))) {
       problem.message = `${record.task} seed=${record.config.seed}: V${V} replay departs from the recorded run at answer ${n + 1}`;
       throw new Error(problem.message);

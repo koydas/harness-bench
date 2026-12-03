@@ -65,6 +65,19 @@ function sourceExcerpt(before, atIdx) {
 }
 
 /**
+ * Every mention of the grading copy, made relative to it. The copy has a random name (`eval-grader-XXXXXX`): left in
+ * an error message, it made the model read another text in every replay of the same run (s05, T05).
+ */
+export function relativizeWorkDir(text, workDir) {
+  if (!workDir) return text;
+  const w = workDir.replace(/^\/private(?=\/)/, '');
+  let out = text;
+  for (const pre of [`file:///private${w}/`, `file://${w}/`, `/private${w}/`, `${w}/`]) out = out.split(pre).join('');
+  for (const dir of [`/private${w}`, w]) out = out.split(dir).join('.');
+  return out;
+}
+
+/**
  * @param {string} tap  output of `node --test --test-reporter=tap`
  * @param {{ workDir?: string, maxChars?: number }} opts
  * @returns {string} a short, model-readable account of what failed
@@ -88,9 +101,10 @@ export function summarizeTapFailures(tap, { workDir, maxChars = FEEDBACK_MAX_CHA
   }
   if (failures.length === 0) {
     // No `not ok` line: the run did not complete (crash, timeout, `process.exit`). The tail is all there is.
-    return `The test run did not complete. End of its output:\n${String(tap).slice(-Math.min(1500, maxChars))}`;
+    return `The test run did not complete. End of its output:\n${relativizeWorkDir(String(tap), workDir).slice(-Math.min(1500, maxChars))}`;
   }
-  const parts = failures.map(({ name, block, before }) => {
+  const parts = failures.map(({ name, block, before }) => relativizeWorkDir(part(name, block, before), workDir));
+  function part(name, block, before) {
     const out = [`- ${name}`];
     const error = readField(block, 'error');
     const loadError = before.find((l) => /(Syntax|Reference|Type)Error|Error:/.test(l));
@@ -108,7 +122,7 @@ export function summarizeTapFailures(tap, { workDir, maxChars = FEEDBACK_MAX_CHA
     const frame = firstRepoFrame(block, workDir);
     if (frame) out.push(`  at ${frame}`);
     return out.join('\n');
-  });
+  }
   const head = `${failures.length}${total ? ` of ${total}` : ''} test${failures.length === 1 ? '' : 's'} failed:\n`;
   let text = head;
   for (const p of parts) {

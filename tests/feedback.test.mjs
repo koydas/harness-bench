@@ -140,3 +140,20 @@ test('a long list is cut on a whole test, with a count of the rest', () => {
 test('every feedback turn restates the output shape', () => {
   for (const kind of ['json', 'guard', 'tests']) assert.ok(feedbackMessage(kind, 'detail').endsWith(OUTPUT_SHAPE), kind);
 });
+
+test('the random path of the grading copy never reaches the model', () => {
+  const tap = [
+    '# Subtest: src/tests/config.test.mjs',
+    `# Error: ENOENT: no such file or directory, open '${W}/src/config/models.yaml'`,
+    '#     at Object.readFileSync (node:fs:441:20)',
+    'not ok 1 - src/tests/config.test.mjs',
+    '  ---',
+    '  error: \'test failed\'',
+    '  ...',
+    '# tests 1',
+  ].join('\n');
+  const s = summarizeTapFailures(tap, { workDir: W.replace(/^\/private/, '') });
+  assert.match(s, /open 'src\/config\/models\.yaml'/);
+  assert.doesNotMatch(s, /eval-grader/);
+  assert.doesNotMatch(summarizeTapFailures(`crash in ${W}/src/x.mjs`, { workDir: W }), /eval-grader/);
+});
