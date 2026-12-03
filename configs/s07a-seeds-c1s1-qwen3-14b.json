@@ -1,0 +1,18 @@
+{
+  "series": "s07a-seeds-c1s1-qwen3-14b",
+  "description": "ADR-0005 seed noise: C1 S1 V2, seeds 1003-1005.",
+  "runtime": "ollama",
+  "host": { "power_mode": "high-performance", "power_source": "AC Power" },
+  "model": {
+    "base_url": "http://127.0.0.1:11434/v1",
+    "model": "qwen3:14b",
+    "reasoning_effort": "none"
+  },
+  "answer_format": "json",
+  "response_format": "json_object",
+  "levers": { "C": 1, "S": 1, "V": 2 },
+  "seed": 1003,
+  "temperature": 0.7,
+  "max_tokens": 8192,
+  "k": 3
+}
