@@ -1,7 +1,7 @@
 # ADR-0004: Measuring the effects of C, S and V on one model
 
 - **Date:** 2026-11-30
-- **Status:** Proposed (implemented, run) — amended 2026-12-02 (result)
+- **Status:** Proposed (implemented, run) — amended 2026-12-02 (result), 2026-12-04 (verdicts reread with the seed-noise threshold)
 
 **[F]** observed, **[H]** hypothesis, **[I]** interpretation.
 
@@ -97,3 +97,22 @@ What is already known from `s04a` (C1 S1 V2, 10 of 30 resolved), and so cannot b
 - ⚠️ V1 resolves the same runs as V0 in all four cells: the guards recovered no run.
 - ⚠️ First answers vary with the preceding sequence of calls, so the noise between series is larger than the difference of 2 the thresholds assumed. It must be measured before the next study.
 - ⚠️ Defects found, not fixed during the study: Node's `fetch` drops a response after 300 s although 600 s is set (an answer that runs to `max_tokens` cannot be recorded); test feedback can contain the random path of the grading copy; `bin/derive-v.mjs` crashes on a model-error run.
+
+## Amendment (2026-12-04): verdicts reread with the seed-noise threshold
+
+**Context.** ADR-0005 measured seed noise in C1 S1 and C0 S0 at V2 over seeds 1000–1008 ([analysis](../../results/s07a-seeds-c1s1-qwen3-14b/s07a-seeds-c1s1-qwen3-14b-2026-12-04T1208/ANALYSIS.md)). Unpaired threshold T = 4, paired V2 − V0 threshold 3. The verdicts of the 2026-12-02 amendment stay as written; this amendment says which ones T changes.
+
+**Decision.** T is applied as ADR-0005 Decision 5 wrote it, including to P3, which is a mean of two differences. The user decided this on 2026-12-04 (inventory Q10).
+
+| # | 2026-12-02 verdict | Threshold | Reread |
+|---|---|---|---|
+| P1 | Supported, +7 | 4 | Supported |
+| P2 | Inconclusive, +6 / +2 / +3 | 3 (paired) | Inconclusive |
+| P3 | Supported, mean +3.5 | 4 | **Inconclusive** |
+| P4 | Inconclusive, mean +0.5 | 4 | Inconclusive |
+
+**Consequences.**
+
+- ⚠️ P1 is the only supported claim. It rests on T02, T04 and T10, and on the 18 runs without T04, T08, T09 and T10 it is +2.
+- ⚠️ Alternative reading, not applied: the mean of two differences over four cells at the measured variance has a threshold of 3, under which P3 stays supported. It is recorded because the rule was fixed for one difference; ADR-0005 is amended for the next studies.
+- ⚠️ At seeds 1003–1008 the S effect's two tasks are resolved about as often in C0 S0 as in C1 S1 (T04 2 against 1, T10 2 against 2). This is not a measure of S, which needs S0 and S1 at the same C.

@@ -1,7 +1,7 @@
 # ADR-0005: Measuring seed noise before the next lever study
 
 - **Date:** 2026-12-03
-- **Status:** Proposed
+- **Status:** Proposed (implemented, run) — amended 2026-12-04 (result, threshold for a mean)
 
 **[F]** observed, **[H]** hypothesis, **[I]** interpretation.
 
@@ -86,3 +86,29 @@ ADR-0004 read a difference of 3 resolved runs of 30 as an effect, because 2 had 
 - ⚠️ **One model, one host, temperature 0.7.** T applies to `qwen3:14b` at this setup only; another model needs its own measurement.
 - ⚠️ **Mixed record versions.** C0 S0 at seeds 1000–1002 is v6 (`s05c`). For C1 S1, v6 and v7 gave the same outcomes on all 30 runs, but this has not been checked for C0 S0. If `s05c` turns out not to fit the new blocks, C0 S0 at 1000–1002 is rerun under v7, at about 60 minutes more.
 - ⚠️ **The author knows the s05 results.** The precomputed T and its effect on ADR-0004 are written here to make that visible: an unexpected T changes the rereading in the direction the data give, not by choice.
+
+## Amendment (2026-12-04): result, and the threshold for a mean of differences
+
+**Context.** `s07a` to `s07d` ran on 2026-12-04, 07:08–11:31, on the clean tree 4233225 ([analysis](../../results/s07a-seeds-c1s1-qwen3-14b/s07a-seeds-c1s1-qwen3-14b-2026-12-04T1208/ANALYSIS.md)).
+
+**Result.** Resolved of 30, per block of three seeds:
+
+| Cell | 1000–1002 | 1003–1005 | 1006–1008 |
+|---|---|---|---|
+| C1 S1 V2 | 10 | 6 | 8 |
+| C0 S0 V2 | 6 | 6 | 9 |
+
+- **[F]** Only T02, T04 and T10 split across seeds; the seven other tasks give the same outcome at all 9 seeds. Σ p_t (1 − p_t) = 0.642 in both cells, so Var = 1.93 and SD = 1.39 for a count of 30 at k = 3.
+- **[F]** T = ceil(2 · 1.96) = **4** for an unpaired difference, **3** for a paired V2 − V0 difference. The precomputed estimate (T ≈ 4) is confirmed; the variance is higher than estimated (1.93 against 1.33).
+- **[F]** The SD of the three block counts (2.00 and 1.73) is above the binomial model, as expected when tasks at 0/9 are counted with no variance.
+- **[I]** `s05c` (v6) fits its cell's v7 blocks (6 against 6 and 9); it is not rerun.
+
+**Decision.**
+
+1. **ADR-0004 is reread with the rule as written** (amendment of 2026-12-04 there), including P3, though P3 is a mean of two differences. The user decided this on 2026-12-04 (inventory Q10): changing the rule after the data would favour a prediction already known.
+2. **For the next studies, a mean of m differences has its own threshold:** `T = ceil(2 · sqrt(Σ Var of the cells involved) / m)`, each cell counted once per difference it enters. Decision 4 stays the rule for a single difference.
+
+**Consequences.**
+
+- ⚠️ At k = 3 an unpaired difference of 4 is the size of the spread between blocks of one cell (C1 S1: 10, 6, 8). Only P1 (+7) clears it.
+- ⚠️ All the seed noise comes from three tasks. **[H]** New tasks would raise the power more than new seeds.

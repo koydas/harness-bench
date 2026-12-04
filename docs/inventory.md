@@ -321,6 +321,11 @@ Le serveur MCP `local-llm` de Claude Code partage le même Ollama. Faut-il arrê
 **Q9. Installer `mlx-lm` ?**
 Ce n'est nécessaire que pour une série MLX. *Reco* : **pas en phase 0b** (une seule série Ollama), seulement quand on comparera les runtimes.
 
+**Q10. Quel seuil pour relire P3 de l'ADR-0004 ?**
+L'ADR-0005 fixe T = 4 pour une différence entre deux cellules, et annonçait que P3 (moyenne +3,5) deviendrait non concluante. Mais P3 est la moyenne de deux différences sur quatre cellules : son seuil calculé serait 3, et P3 resterait soutenue.
+*Reco* : **appliquer la règle telle qu'écrite (T = 4, P3 non concluante)** dans l'amendement de l'ADR-0004, et noter le seuil de 3 comme lecture alternative. Changer la règle après avoir vu les données la rendrait plus favorable à une prédiction déjà connue. Corriger l'ADR-0005 pour les prochaines études : une moyenne de m différences a son propre seuil.
+*Décision (2026-12-04)* : **règle telle qu'écrite**, P3 non concluante (amendements du 2026-12-04 aux ADR-0004 et ADR-0005).
+
 ---
 
 ## 8. Proposition de périmètre pour la phase 0b (si Q1 à Q3 sont validées selon mes recos)
