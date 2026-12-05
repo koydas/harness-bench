@@ -3,7 +3,7 @@
 Measurement series, no prediction fixed. Markers: [F] observed fact, [H] hypothesis, [I] interpretation.
 
 Runs: 2026-12-03, 00:34–04:20 local, AC power, high-performance, each series gated at ≥ 35 % battery.
-Code: HEAD 4f2436c plus the uncommitted record_version 7 tree; the tracked diff at analysis time is byte-identical to the diff saved at launch.
+Code: HEAD 1e9ac82 plus the uncommitted record_version 7 tree; the tracked diff at analysis time is byte-identical to the diff saved at launch.
 
 ## Results
 

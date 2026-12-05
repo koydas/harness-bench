@@ -2,7 +2,7 @@
 
 Markers: [F] observed fact, [H] hypothesis, [I] interpretation.
 
-Runs: 2026-12-04, 07:08–11:31 local, AC power, high-performance, clean tree at 4233225 (record version 7). No battery wait was needed.
+Runs: 2026-12-04, 07:08–11:31 local, AC power, high-performance, clean tree at 9447bb8 (record version 7). No battery wait was needed.
 Seeds 1000–1002 come from `s06a` (C1 S1, v7) and `s05c` (C0 S0, v6), as ADR-0005 Decision 1 says.
 
 ## Counts per block of three seeds (resolved of 30)

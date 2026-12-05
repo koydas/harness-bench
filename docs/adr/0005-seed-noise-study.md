@@ -89,7 +89,7 @@ ADR-0004 read a difference of 3 resolved runs of 30 as an effect, because 2 had 
 
 ## Amendment (2026-12-04): result, and the threshold for a mean of differences
 
-**Context.** `s07a` to `s07d` ran on 2026-12-04, 07:08–11:31, on the clean tree 4233225 ([analysis](../../results/s07a-seeds-c1s1-qwen3-14b/s07a-seeds-c1s1-qwen3-14b-2026-12-04T1208/ANALYSIS.md)).
+**Context.** `s07a` to `s07d` ran on 2026-12-04, 07:08–11:31, on the clean tree 9447bb8 ([analysis](../../results/s07a-seeds-c1s1-qwen3-14b/s07a-seeds-c1s1-qwen3-14b-2026-12-04T1208/ANALYSIS.md)).
 
 **Result.** Resolved of 30, per block of three seeds:
 
