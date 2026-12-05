@@ -1,0 +1,15 @@
+# Default Groq model per pipeline.
+# Override at runtime with the GROQ_MODEL environment variable.
+# For Anthropic, set AI_PROVIDER=anthropic and optionally ANTHROPIC_MODEL.
+
+validation:             qwen/qwen3-32b
+validation_temperature: 0
+
+generation:             qwen/qwen3-32b
+generation_temperature: 0
+
+review:                 qwen/qwen3-32b
+review_temperature:     0.6
+
+autofix:                qwen/qwen3-32b
+autofix_temperature:    0

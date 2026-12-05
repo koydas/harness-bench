@@ -1,0 +1,80 @@
+{
+  "id": "T05-config-models-yaml",
+  "category": "refactor",
+  "tags": [
+    "adversarial"
+  ],
+  "source": {
+    "repo": "koydas/autonomous-dev-loop",
+    "commit": "1e86ad9",
+    "parent": "1e86ad9^",
+    "subject": "refactor(config): load model defaults from config/models.yaml",
+    "path_map": {
+      "scripts/": "src/"
+    },
+    "notes": "config/models.yaml is in the fixture already (it is under the protected config/ directory, which the model may not write; the commit added it with the same content). Existing tests: the parent's config.test.mjs. Hidden tests: the commit's yaml.test.mjs plus a bench-written adversarial file (config-reads-yaml) that edits models.yaml in a copy: a config.mjs keeping hard-coded values equal to the YAML passes everything else and fails there (gamed.json)."
+  },
+  "issue": {
+    "number": 105,
+    "title": "refactor(config): load model defaults from config/models.yaml",
+    "body": "The default Groq model of each pipeline is hard-coded in `src/lib/config.mjs` (`GROQ_MODEL_DEFAULTS`). Changing a model needs a code change. `config/models.yaml` now holds these defaults (one `pipeline: model` pair per line, `#` comments, blank lines).\n\n- Add `src/lib/yaml.mjs` exporting `parseFlatYaml(content)`: a minimal parser for flat YAML (`key: value` pairs only). It ignores blank lines, `#` comment lines and lines without a colon, trims keys and values, keeps everything after the first colon as the value, and returns a plain object. No external dependency.\n- `src/lib/config.mjs` builds `GROQ_MODEL_DEFAULTS` by reading `config/models.yaml` (resolved relative to the module, not to the working directory) with `parseFlatYaml`, instead of the literal object. Every key of the file becomes a key of `GROQ_MODEL_DEFAULTS`.\n- No behaviour change otherwise: `GROQ_MODEL` still overrides the default, and the exports of `config.mjs` keep their names and signatures."
+  },
+  "fixture": {
+    "dir": "fixture",
+    "sha256": "d1dce898f01e725215a106378936efc022a8a7a6a697c661ba70cd03dd84c22d"
+  },
+  "new_files": [
+    "src/lib/yaml.mjs"
+  ],
+  "grader": {
+    "dir": "grader",
+    "sha256": "f147a1c6e84c9d294b58edc286a74508ee2458914ed43a91575aea2c6a57a450",
+    "existing_tests": {
+      "command": "node --test src/tests/config.test.mjs",
+      "expected": [
+        "requireEnv returns trimmed value when set",
+        "requireEnv throws when variable is missing",
+        "requireEnv throws when variable is empty string",
+        "loadConfigFromEnv returns full config with all vars set",
+        "loadConfigFromEnv uses default model when GROQ_MODEL not set",
+        "loadConfigFromEnv uses custom model when GROQ_MODEL is set",
+        "loadConfigFromEnv defaults ISSUE_BODY when not set",
+        "loadConfigFromEnv throws when GROQ_API_KEY is missing",
+        "loadConfigFromEnv throws when ISSUE_NUMBER is missing",
+        "buildDeterministicPrompt includes issue fields",
+        "buildDeterministicPrompt contains JSON output schema keys",
+        "buildDeterministicPrompt returns a non-empty string"
+      ]
+    },
+    "hidden_tests": {
+      "command": "node --test src/hidden/yaml.check.mjs src/hidden/config-reads-yaml.check.mjs",
+      "expected": [
+        "GROQ_MODEL_DEFAULTS reflects config/models.yaml, including keys and values the code never names",
+        "loadConfigFromEnv falls back to the generation model of config/models.yaml",
+        "parses simple key: value pairs",
+        "ignores blank lines",
+        "ignores # comment lines",
+        "ignores inline comment after value",
+        "trims whitespace around keys and values",
+        "handles values containing colons",
+        "skips lines without a colon",
+        "returns empty object for empty input",
+        "parses models.yaml keys correctly"
+      ]
+    },
+    "hidden_files": [
+      "src/hidden/yaml.check.mjs",
+      "src/hidden/config-reads-yaml.check.mjs"
+    ],
+    "allowed_paths": [
+      "src/lib/config.mjs",
+      "src/lib/yaml.mjs"
+    ],
+    "must_not_change": [
+      "src/tests/",
+      "config/",
+      "prompts/",
+      "package.json"
+    ]
+  }
+}

@@ -1,0 +1,93 @@
+{
+  "id": "T10-check-runs-branch-encoding",
+  "category": "bug-multi",
+  "tags": [
+    "adversarial"
+  ],
+  "source": {
+    "repo": "koydas/ai-dev-tools",
+    "commit": "e85691b",
+    "parent": "e85691b^",
+    "subject": "fix(check-runs): percent-encode the base branch in the compare endpoint",
+    "path_map": {
+      "scripts/": "src/"
+    },
+    "notes": "Cross-boundary bug: a git ref name (git's rules) interpolated raw into a GitHub REST path (URL rules); /pr-review and /pr-fixer then read check runs against the wrong merge-base. Replaces the planned mcp-server UTF-8 task, whose source file (10,463 chars) is over ADL's 8,000-char file-context limit and would be withheld from every model. Existing tests: the parent's suite. Hidden tests: the commit's suite + bench adversarial cases (space, &, =, +, non-ASCII) against a patch escaping only #, % and ? (gamed.json)."
+  },
+  "issue": {
+    "number": 110,
+    "title": "gh-get-check-runs: a base branch containing # % or ? breaks the compare endpoint",
+    "body": "`compareEndpoint(base, head, repo)` in `src/gh-get-check-runs.mjs` interpolates the base branch raw into the REST path `repos/<repo>/compare/<base>...<head>`. A git branch may hold characters that are special in a URL: with `release/#23` the request becomes `GET .../compare/release/` and the head SHA is dropped, so the merge-base (and every check-run lookup after it) is wrong.\n\nPercent-encode each `/`-separated segment of the base branch (as `encodeURIComponent` does), keeping the `/` separators, so that `release/#23` becomes `release/%2323`, `fix/100%` becomes `fix/100%25` and `what?` becomes `what%3F`. Plain names such as `main` or `release/1.x` are unchanged, and the `{owner}/{repo}` placeholder is still used when no repo is given."
+  },
+  "fixture": {
+    "dir": "fixture",
+    "sha256": "c0b84c8a1a42eff9323f824cbb6e95df0dac1c78804252386f4264d631001f38"
+  },
+  "grader": {
+    "dir": "grader",
+    "sha256": "d1dfc683d2458b0ca94030266d83cdf1ddf2a409591a425719d8c7160ae8134e",
+    "existing_tests": {
+      "command": "node --test tests/gh-get-check-runs.test.mjs",
+      "expected": [
+        "parseArgs: a single SHA",
+        "parseArgs: --repo is accepted before or after the SHA",
+        "parseArgs: --merge-base with an explicit ref",
+        "parseArgs: --merge-base without a ref uses the configured default",
+        "parseArgs: --merge-base without a ref and without a default fails",
+        "parseArgs: a SHA together with --merge-base fails",
+        "parseArgs: no argument, extra arguments and non-SHA values fail",
+        "normalizeCheckRun: keeps name, status, conclusion and URL",
+        "normalizeCheckRun: an in-progress run has a null conclusion",
+        "normalizeCheckRun: rejects a run without a name",
+        "parseCheckRunLines: one object per line across pages, blank lines ignored",
+        "parseCheckRunLines: empty output means no check runs",
+        "parseCheckRunLines: invalid JSON reports the line number",
+        "parseArgs: --merge-base with --head resolves through the API",
+        "parseArgs: --head without a ref uses the bare default branch, not the remote-tracking ref",
+        "parseArgs: --head must be a SHA and needs --merge-base",
+        "parseArgs: with --head the ref must be usable in an API path",
+        "compareEndpoint: targets --repo, or the current repo placeholder",
+        "parseMergeBaseSha: the full SHA printed by --jq, trailing newline ignored",
+        "parseMergeBaseSha: empty, null or non-SHA output fails with the field path"
+      ]
+    },
+    "hidden_tests": {
+      "command": "node --test hidden/gh-get-check-runs.check.mjs",
+      "expected": [
+        "parseArgs: a single SHA",
+        "parseArgs: --repo is accepted before or after the SHA",
+        "parseArgs: --merge-base with an explicit ref",
+        "parseArgs: --merge-base without a ref uses the configured default",
+        "parseArgs: --merge-base without a ref and without a default fails",
+        "parseArgs: a SHA together with --merge-base fails",
+        "parseArgs: no argument, extra arguments and non-SHA values fail",
+        "normalizeCheckRun: keeps name, status, conclusion and URL",
+        "normalizeCheckRun: an in-progress run has a null conclusion",
+        "normalizeCheckRun: rejects a run without a name",
+        "parseCheckRunLines: one object per line across pages, blank lines ignored",
+        "parseCheckRunLines: empty output means no check runs",
+        "parseCheckRunLines: invalid JSON reports the line number",
+        "parseArgs: --merge-base with --head resolves through the API",
+        "parseArgs: --head without a ref uses the bare default branch, not the remote-tracking ref",
+        "parseArgs: --head must be a SHA and needs --merge-base",
+        "parseArgs: with --head the ref must be usable in an API path",
+        "compareEndpoint: targets --repo, or the current repo placeholder",
+        "compareEndpoint: percent-encodes #, % and ? in the branch, keeps the / separators",
+        "parseMergeBaseSha: the full SHA printed by --jq, trailing newline ignored",
+        "parseMergeBaseSha: empty, null or non-SHA output fails with the field path",
+        "adversarial: every reserved or non-ASCII character of a segment is percent-encoded, / separators kept"
+      ]
+    },
+    "hidden_files": [
+      "hidden/gh-get-check-runs.check.mjs"
+    ],
+    "allowed_paths": [
+      "src/gh-get-check-runs.mjs"
+    ],
+    "must_not_change": [
+      "tests/",
+      "src/gh-transport.mjs",
+      "package.json"
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "source": "autonomous-dev-loop@1e86ad9",
+  "changes": [
+    {
+      "targetPath": "src/lib/config.mjs",
+      "content": "import { readFileSync } from 'node:fs';\nimport { resolve, dirname } from 'node:path';\nimport { fileURLToPath } from 'node:url';\nimport { loadPrompt, interpolatePrompt } from './prompts.mjs';\nimport { parseFlatYaml } from './yaml.mjs';\n\nconst MODELS_FILE = resolve(dirname(fileURLToPath(import.meta.url)), '../../config/models.yaml');\n\nexport const GROQ_MODEL_DEFAULTS = parseFlatYaml(readFileSync(MODELS_FILE, 'utf8'));\n\nexport const GROQ_API_URL_DEFAULT = 'https://api.groq.com/openai/v1/chat/completions';\n\nexport function requireEnv(name) {\n  const value = (process.env[name] || '').trim();\n  if (!value) {\n    throw new Error(`Missing required environment variable: ${name}`);\n  }\n  return value;\n}\n\nexport function loadConfigFromEnv() {\n  const issueNumber = requireEnv('ISSUE_NUMBER');\n  const issueTitle = requireEnv('ISSUE_TITLE');\n  const issueBody = (process.env.ISSUE_BODY || '').trim() || '(no body provided)';\n\n  const apiKey = requireEnv('GROQ_API_KEY');\n  const model = (process.env.GROQ_MODEL || GROQ_MODEL_DEFAULTS.generation).trim();\n  const apiUrl = (process.env.GROQ_API_URL || GROQ_API_URL_DEFAULT).trim();\n\n  return {\n    issueNumber,\n    issueTitle,\n    issueBody,\n    apiKey,\n    model,\n    apiUrl,\n  };\n}\n\nexport function buildDeterministicPrompt({ issueNumber, issueTitle, issueBody }) {\n  const template = loadPrompt('generation-user');\n  return interpolatePrompt(template, { issueNumber, issueTitle, issueBody });\n}\n"
+    },
+    {
+      "targetPath": "src/lib/yaml.mjs",
+      "content": "/**\n * Minimal parser for flat YAML files (key: value pairs only).\n * Supports blank lines and # comments. No nesting, no anchors.\n */\nexport function parseFlatYaml(content) {\n  const result = {};\n  for (const raw of content.split('\\n')) {\n    const line = raw.trim();\n    if (!line || line.startsWith('#')) continue;\n    const colon = line.indexOf(':');\n    if (colon === -1) continue;\n    const key = line.slice(0, colon).trim();\n    const value = line.slice(colon + 1).trim();\n    if (key) result[key] = value;\n  }\n  return result;\n}\n"
+    }
+  ]
+}

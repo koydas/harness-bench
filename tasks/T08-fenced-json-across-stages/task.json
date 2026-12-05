@@ -1,0 +1,98 @@
+{
+  "id": "T08-fenced-json-across-stages",
+  "category": "bug-multi",
+  "tags": [],
+  "source": {
+    "repo": "koydas/autonomous-dev-loop",
+    "commit": "0226c6f",
+    "parent": "0226c6f^",
+    "subject": "fix: handle markdown-fenced JSON in LLM responses (#66)",
+    "path_map": {
+      "scripts/": "src/"
+    },
+    "notes": "Multi-module bug: the same parsing defect in two pipeline stages (code generation, auto-fix), fixed with one shared parser. Fixture: the two entrypoints and the closure of their relative imports, plus prompts/ and config/ as they were. Existing tests: the parent's output_writer.test.mjs. Hidden tests: the commit's version of that file + a bench-written static check that both stages use the shared parser (both entrypoints call the network at import, so they cannot be run)."
+  },
+  "issue": {
+    "number": 66,
+    "title": "Code generation and auto-fix fail when the model wraps its JSON in a Markdown fence",
+    "body": "Both `src/generate_issue_change.mjs` and `src/auto_fix_pr.mjs` read the model's answer with `JSON.parse(raw)`. Models regularly answer with the JSON inside a ```json … ``` fence, or with a sentence before or after it: both stages then fail with `AI response was not valid JSON` although the JSON is there.\n\nAdd an exported `parseJsonResponse(raw)` to `src/lib/output_writer.mjs` and use it in both stages instead of `JSON.parse(raw)`. It returns the parsed value of, in this order: the whole text; else the content of the first Markdown code fence (with or without a `json` tag); else the slice from the first `{` to the last `}`. When none of them parses it throws an `Error` whose message is `AI response was not valid JSON`. The stages keep their current error handling around the call."
+  },
+  "fixture": {
+    "dir": "fixture",
+    "sha256": "415d87a472ff116c17eb8cd2b8d9b291696faf2f403905a621c4505e05923f9e"
+  },
+  "grader": {
+    "dir": "grader",
+    "sha256": "24887e622b76b8aad9d1bcef4808574c8ccc248f6619ce4268cc1a74cf44188a",
+    "existing_tests": {
+      "command": "node --test src/tests/output_writer.test.mjs",
+      "expected": [
+        "validateAiOutput returns trimmed fields for valid input",
+        "validateAiOutput throws when summary is missing",
+        "validateAiOutput throws when changes is missing",
+        "validateAiOutput throws when changes contains more than 6 files",
+        "validateAiOutput throws when target_path is missing",
+        "validateAiOutput throws when file_content is blank",
+        "validateAiOutput throws for absolute path",
+        "validateAiOutput throws for path with ..",
+        "validateAiOutput throws for embedded .. traversal",
+        "validateAiOutput throws when file_content exceeds 16000 chars",
+        "validateAiOutput accepts file_content exactly at 16000 chars",
+        "validateAiOutput coerces non-string fields to strings",
+        "validateAiOutput rejects duplicate target paths",
+        "writeGeneratedFiles returns empty array for empty input",
+        "writeGeneratedFiles writes a single flat file and returns its path",
+        "writeGeneratedFiles creates nested parent directories",
+        "writeGeneratedFiles writes correct content for each file in a batch",
+        "writeGeneratedFiles returns all written paths in order",
+        "writeGeneratedFiles overwrites an existing file"
+      ]
+    },
+    "hidden_tests": {
+      "command": "node --test src/hidden/output_writer.check.mjs src/hidden/stages-use-shared-parser.check.mjs",
+      "expected": [
+        "parseJsonResponse parses plain JSON",
+        "parseJsonResponse parses JSON wrapped in ```json fences",
+        "parseJsonResponse parses JSON wrapped in plain ``` fences",
+        "parseJsonResponse extracts JSON when there is surrounding prose",
+        "parseJsonResponse throws for completely non-JSON text",
+        "validateAiOutput returns trimmed fields for valid input",
+        "validateAiOutput throws when summary is missing",
+        "validateAiOutput throws when changes is missing",
+        "validateAiOutput throws when changes contains more than 6 files",
+        "validateAiOutput throws when target_path is missing",
+        "validateAiOutput throws when file_content is blank",
+        "validateAiOutput throws for absolute path",
+        "validateAiOutput throws for path with ..",
+        "validateAiOutput throws for embedded .. traversal",
+        "validateAiOutput throws when file_content exceeds 16000 chars",
+        "validateAiOutput accepts file_content exactly at 16000 chars",
+        "validateAiOutput coerces non-string fields to strings",
+        "validateAiOutput rejects duplicate target paths",
+        "writeGeneratedFiles returns empty array for empty input",
+        "writeGeneratedFiles writes a single flat file and returns its path",
+        "writeGeneratedFiles creates nested parent directories",
+        "writeGeneratedFiles writes correct content for each file in a batch",
+        "writeGeneratedFiles returns all written paths in order",
+        "writeGeneratedFiles overwrites an existing file",
+        "generate_issue_change.mjs parses the model answer with parseJsonResponse from lib/output_writer.mjs",
+        "auto_fix_pr.mjs parses the model answer with parseJsonResponse from lib/output_writer.mjs"
+      ]
+    },
+    "hidden_files": [
+      "src/hidden/output_writer.check.mjs",
+      "src/hidden/stages-use-shared-parser.check.mjs"
+    ],
+    "allowed_paths": [
+      "src/lib/output_writer.mjs",
+      "src/generate_issue_change.mjs",
+      "src/auto_fix_pr.mjs"
+    ],
+    "must_not_change": [
+      "src/tests/",
+      "prompts/",
+      "config/",
+      "package.json"
+    ]
+  }
+}

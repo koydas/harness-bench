@@ -1,0 +1,11 @@
+{
+  "name": "harness-bench",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "check:oracle": "node bin/check-oracle.mjs",
+    "series": "node bin/series.mjs"
+  }
+}

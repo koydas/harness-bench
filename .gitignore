@@ -1,0 +1,4 @@
+/node_modules/
+# Raw run records hold full model transcripts: kept locally; the scorecard and summary of a published series are
+# committed by hand (results/<series>/<run>/SCORECARD.md, summary.json).
+results/**/runs.jsonl

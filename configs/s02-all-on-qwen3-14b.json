@@ -1,0 +1,16 @@
+{
+  "series": "s02-all-on-qwen3-14b",
+  "description": "s01 rerun after the feedback fixes (ADR-0002 amendment 2026-11-27): same levers, model, seeds and temperature; host pinned.",
+  "runtime": "ollama",
+  "host": { "power_mode": "high-performance", "power_source": "AC Power" },
+  "model": {
+    "base_url": "http://127.0.0.1:11434/v1",
+    "model": "qwen3:14b",
+    "reasoning_effort": "none"
+  },
+  "levers": { "C": 1, "S": 1, "V": 2 },
+  "seed": 1000,
+  "temperature": 0.7,
+  "max_tokens": 8192,
+  "k": 3
+}

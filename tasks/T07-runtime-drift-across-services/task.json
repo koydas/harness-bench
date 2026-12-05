@@ -1,0 +1,64 @@
+{
+  "id": "T07-runtime-drift-across-services",
+  "category": "bug-multi",
+  "tags": [
+    "adversarial"
+  ],
+  "source": {
+    "repo": "koydas/fullstack-pilot",
+    "commit": "aed90da",
+    "parent": "aed90da^",
+    "issue": "#183",
+    "subject": "ci: regression guards for dependency upgrades (runtime drift, …) (#184), first part",
+    "path_map": {},
+    "notes": "Multi-service bug: five services (client, apps, agent, services, dependencies) ship on the runtime of their Dockerfile while their CI jobs hard-coded older ones. The commit fixed it in two halves: a shared resolver (.devops/runtime-version.js) and the workflows (.github/, protected floor of ADL, writable by no configuration). The task is the resolver half. Existing tests: bench-written regression test of discover-services.js. Hidden tests: the commit's resolveRuntimeVersion cases + bench cases (all five Dockerfiles, CLI contract) + adversarial cases against a table of current versions (gamed.json)."
+  },
+  "issue": {
+    "number": 183,
+    "title": "CI tests services on a different runtime than the image that ships",
+    "body": "Service test jobs hard-code Node 20/22 and Python 3.10, while the shipped images run `node:26` and `python:3.11`, and Dependabot only bumps the Dockerfiles. Every service drifts: `client/Dockerfile`, `services/apps-service/Dockerfile`, `services/agent-service/Dockerfile` (Node), `services/services-service/Dockerfile` (Python), `services/dependencies-service/Dockerfile` (.NET SDK). The CI jobs need to read the runtime from the Dockerfile of the service they test.\n\nAdd `.devops/runtime-version.js` (ESM, no dependency):\n- `export function resolveRuntimeVersion(dockerfileContent, runtime)` returns the version of the first matching `FROM` line (case-insensitive, any line of the file), in the format the matching `actions/setup-*` step expects:\n  - `node`: the major of `FROM node:<tag>` (`node:26-alpine` → `26`);\n  - `python`: major.minor of `FROM python:<tag>` (`python:3.11-slim` → `3.11`);\n  - `dotnet`: major.minor of `FROM mcr.microsoft.com/dotnet/sdk:<tag>` followed by `.x` (`sdk:8.0` → `8.0.x`).\n  An unknown runtime throws `Unknown runtime \"<runtime>\". Expected one of: node, python, dotnet.`; a Dockerfile without a matching base image throws `No \"<runtime>\" base image found in Dockerfile.`\n- Run as a CLI, `node .devops/runtime-version.js <dockerfile> <node|python|dotnet>` prints the version; on error it prints `<dockerfile>: <message>` to stderr and exits 1; without both arguments it prints a usage line and exits 1.\n\nThe workflow changes that call it are a separate change (they live under `.github/`)."
+  },
+  "fixture": {
+    "dir": "fixture",
+    "sha256": "28d090b1141fed4460d37a7e8120969af03fdab90c09c56b4c4bcc83a14ce3a7"
+  },
+  "new_files": [
+    ".devops/runtime-version.js"
+  ],
+  "grader": {
+    "dir": "grader",
+    "sha256": "53647182d48526b7e488f4967a4225efbbded8337ccbac7b5545a2f13aa2340f",
+    "existing_tests": {
+      "command": "node --test .devops/tests/discovery/discover-services.test.js",
+      "expected": [
+        "discover-services lists every backend service that has a Dockerfile"
+      ]
+    },
+    "hidden_tests": {
+      "command": "node --test .devops/hidden/runtime-version.check.js",
+      "expected": [
+        "reads the major Node.js version from the first node stage",
+        "reads the Python minor version",
+        "maps the .NET SDK image tag to a setup-dotnet version",
+        "fails when the Dockerfile has no matching base image",
+        "adversarial: versions are read from the Dockerfile, not from a table of current versions",
+        "adversarial: an unknown runtime is an error naming the supported ones",
+        "every shipped service Dockerfile resolves to its runtime",
+        "CLI: prints the version for a Dockerfile, exits 1 with the file name on error"
+      ]
+    },
+    "hidden_files": [
+      ".devops/hidden/runtime-version.check.js"
+    ],
+    "allowed_paths": [
+      ".devops/runtime-version.js"
+    ],
+    "must_not_change": [
+      ".devops/tests/",
+      "package.json",
+      "client/",
+      "services/",
+      "repo-configs.yaml"
+    ]
+  }
+}

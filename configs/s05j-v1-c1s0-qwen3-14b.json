@@ -1,0 +1,18 @@
+{
+  "series": "s05j-v1-c1s0-qwen3-14b",
+  "description": "ADR-0004 cell C1 S0 at V1, run live because the s05d check failed (ADR-0004, Decision 2).",
+  "runtime": "ollama",
+  "host": { "power_mode": "high-performance", "power_source": "AC Power" },
+  "model": {
+    "base_url": "http://127.0.0.1:11434/v1",
+    "model": "qwen3:14b",
+    "reasoning_effort": "none"
+  },
+  "answer_format": "json",
+  "response_format": "json_object",
+  "levers": { "C": 1, "S": 0, "V": 1 },
+  "seed": 1000,
+  "temperature": 0.7,
+  "max_tokens": 8192,
+  "k": 3
+}

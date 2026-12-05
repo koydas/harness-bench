@@ -1,0 +1,17 @@
+{
+  "source": "fullstack-pilot@6bfdc4b",
+  "changes": [
+    {
+      "targetPath": "services/apps-service/src/services/apps.js",
+      "content": "import express from 'express';\nimport { AppServiceError, createApp, deleteApp, listApps } from './appsService.js';\n\nconst router = express.Router();\n\nconst asyncHandler = (handler) => async (req, res, next) => {\n  try {\n    await handler(req, res, next);\n  } catch (error) {\n    if (error instanceof AppServiceError && error.status) {\n      return res.status(error.status).json({ error: error.message });\n    }\n\n    next(error);\n  }\n};\n\nrouter.get(\n  '/',\n  asyncHandler(async (_req, res) => {\n    const apps = await listApps();\n    res.json(apps);\n  })\n);\n\nrouter.post(\n  '/',\n  asyncHandler(async (req, res) => {\n    const appRecord = await createApp(req.body);\n    res.status(201).json(appRecord);\n  })\n);\n\nrouter.delete(\n  '/:id',\n  asyncHandler(async (req, res) => {\n    const { id } = req.params;\n    await deleteApp(id);\n    res.status(204).send();\n  })\n);\n\nexport default router;\n"
+    },
+    {
+      "targetPath": "services/apps-service/src/services/appsService.js",
+      "content": "import { getAppModel } from '../models/app.js';\n\nexport class AppServiceError extends Error {\n  constructor(message, status = 500) {\n    super(message);\n    this.name = 'AppServiceError';\n    this.status = status;\n  }\n}\n\nfunction resolveAppModel(appModel) {\n  return appModel ?? getAppModel();\n}\n\nexport function createAppsService(appModel) {\n  return {\n    listApps: () => listApps(appModel),\n    createApp: (payload) => createApp(payload, appModel),\n    deleteApp: (id) => deleteApp(id, appModel),\n  };\n}\n\nexport async function listApps(appModel) {\n  const App = resolveAppModel(appModel);\n  return App.find({}, null, { sort: { createdAt: -1 } });\n}\n\nexport async function createApp({ name }, appModel) {\n  const trimmedName = name?.trim();\n  if (!trimmedName) {\n    throw new AppServiceError('App name is required.', 400);\n  }\n\n  const App = resolveAppModel(appModel);\n  return App.create({ name: trimmedName });\n}\n\nexport async function deleteApp(id, appModel) {\n  const App = resolveAppModel(appModel);\n  const deletedApp = await App.findByIdAndDelete(id);\n\n  if (!deletedApp) {\n    throw new AppServiceError('App not found.', 404);\n  }\n\n  return deletedApp;\n}\n"
+    },
+    {
+      "targetPath": "services/apps-service/src/models/app.js",
+      "content": "import mongoose from 'mongoose';\n\nconst appSchema = new mongoose.Schema(\n  {\n    name: {\n      type: String,\n      required: true,\n      trim: true,\n    },\n  },\n  { timestamps: true }\n);\n\nexport function getAppModel() {\n  return mongoose.models.App || mongoose.model('App', appSchema);\n}\n"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "series": "s03-all-on-qwen3-14b",
+  "description": "s02 rerun with the load-error excerpt (ADR-0002 amendment 2026-11-28, record_version 3): same levers, model, seeds, temperature and pinned host.",
+  "runtime": "ollama",
+  "host": { "power_mode": "high-performance", "power_source": "AC Power" },
+  "model": {
+    "base_url": "http://127.0.0.1:11434/v1",
+    "model": "qwen3:14b",
+    "reasoning_effort": "none"
+  },
+  "levers": { "C": 1, "S": 1, "V": 2 },
+  "seed": 1000,
+  "temperature": 0.7,
+  "max_tokens": 8192,
+  "k": 3
+}

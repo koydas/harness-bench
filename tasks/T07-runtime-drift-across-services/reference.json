@@ -1,0 +1,9 @@
+{
+  "source": "fullstack-pilot@aed90da",
+  "changes": [
+    {
+      "targetPath": ".devops/runtime-version.js",
+      "content": "#!/usr/bin/env node\n\n// Prints the runtime version a service Dockerfile builds on, in the format\n// expected by the matching actions/setup-* step. CI test jobs use it so they\n// always test on the runtime that ships (see docs/adr/ADR-004).\n\nimport fs from 'fs';\n\nconst PATTERNS = {\n  // FROM node:26-alpine -> 26\n  node: { regex: /^FROM\\s+node:(\\d+)/im, format: (m) => m[1] },\n  // FROM python:3.11-slim -> 3.11\n  python: { regex: /^FROM\\s+python:(\\d+\\.\\d+)/im, format: (m) => m[1] },\n  // FROM mcr.microsoft.com/dotnet/sdk:8.0 -> 8.0.x\n  dotnet: { regex: /^FROM\\s+mcr\\.microsoft\\.com\\/dotnet\\/sdk:(\\d+\\.\\d+)/im, format: (m) => `${m[1]}.x` },\n};\n\nexport function resolveRuntimeVersion(dockerfileContent, runtime) {\n  const pattern = PATTERNS[runtime];\n  if (!pattern) {\n    throw new Error(`Unknown runtime \"${runtime}\". Expected one of: ${Object.keys(PATTERNS).join(', ')}.`);\n  }\n\n  const match = dockerfileContent.match(pattern.regex);\n  if (!match) {\n    throw new Error(`No \"${runtime}\" base image found in Dockerfile.`);\n  }\n\n  return pattern.format(match);\n}\n\nif (import.meta.url === `file://${process.argv[1]}`) {\n  const [dockerfilePath, runtime] = process.argv.slice(2);\n\n  if (!dockerfilePath || !runtime) {\n    console.error('Usage: runtime-version.js <dockerfile> <node|python|dotnet>');\n    process.exit(1);\n  }\n\n  try {\n    console.log(resolveRuntimeVersion(fs.readFileSync(dockerfilePath, 'utf8'), runtime));\n  } catch (error) {\n    console.error(`${dockerfilePath}: ${error.message}`);\n    process.exit(1);\n  }\n}\n"
+    }
+  ]
+}
