@@ -23,6 +23,38 @@ node bin/series.mjs --config configs/s01-all-on-qwen3-14b.json [--task <id>] [--
 
 `ADL_ROOT` points at the autonomous-dev-loop checkout (default `~/dev/autonomous-dev-loop`); its SHA is recorded in every run.
 
+## Compare two runs
+
+```bash
+node bin/compare.mjs results/s06b*/*/summary.json results/s06a*/*/summary.json
+```
+
+Pass two run directories or summary files in A, B order. The report gives B minus A.
+Resolution rates exclude errors. The per-task counts and the noise screen include
+all planned attempts, with errors unresolved. Inputs must match on dataset, k,
+ADL revision and settings other than levers and starting seed.
+
+The [ADR-0005](docs/adr/0005-seed-noise-study.md) screen uses the study corpus,
+ADL revision and Qwen/Ollama settings at k=3. A change in C or S uses T=4.
+V0 versus V2 with identical C, S and seeds uses T=3. At least two tasks
+must contribute in the winning direction. Other contrasts are descriptive.
+This screens individual differences only. Published summaries cannot verify
+identical first answers or record versions.
+
+## Resume an interrupted run
+
+```bash
+node bin/series.mjs --config configs/s01-all-on-qwen3-14b.json --resume <run-directory>
+```
+
+Use the printed directory and repeat any original `--task` and `--k` overrides.
+Stop the previous process first. Each new run writes `plan.json` before inference.
+Resume requires that plan, a clean matching ADL checkout, unchanged task inputs
+and matching recorded conditions. Older runs without a plan cannot resume.
+Duplicate, truncated or incompatible records stop the command before inference.
+Completed attempts, including model errors, are retained. The final summary
+and scorecard cover both retained and new attempts.
+
 ## Layout
 
 ```
