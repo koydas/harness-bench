@@ -1,6 +1,7 @@
 # Proposal: what a Gemma 4 E4B series needs first (not applied)
 
-**Status:** not applied. This proposal does not change any code, config or series. Point 1 (b) was verified on 2026-12-16.
+**Status:** not applied. This proposal does not change any code, config or series. Point 1 (b) and the
+asymmetry of point 3 were verified on 2026-12-16.
 
 **Origin:** the `qwen3:14b` vs `gemma4:e4b` benchmark of 2026-12-16 in `mac-llm-stack`
 (`docs/benchmarks/2026-12-16-qwen3-vs-gemma4/`, ADR 0006 of that repository). That benchmark measured file
@@ -104,8 +105,19 @@ Tags follow ADR-0005: **[F]** fact checked here, **[I]** inference, **[H]** hypo
   - for `gemma4:e4b`: `<|turn>`, `<turn|>`, `<|channel>`, `<eos>`.
 - **[F]** No task in `tasks/` contains any of them today. A grep on the families `<|…|>`, `<|turn>`,
   `<turn|>` and `<start_of_turn>`/`<end_of_turn>` finds nothing. Current results are therefore not affected.
-- **[I]** The risk is asymmetric between models. A fixture holding Qwen markers would derail qwen3 and not
-  Gemma, so the gap would be measured on lever M while it really comes from the corpus.
+- **[F]** The risk is asymmetric between models: each model derails only on the markers of its own template.
+  This was measured on 2026-12-16 with the same extraction task (4 WARN lines). The task was sent directly to
+  `/api/chat`, with no neutralization, at seed 1000 and T=0.2:
+
+  | | Log with Qwen markers | Same log with Gemma markers (`<|turn>`, `<turn|>`) |
+  |---|---|---|
+  | `qwen3:14b` | **0/4** (`NONE`) | 4/4 |
+  | `gemma4:e4b-it-q4_K_M` | 4/4 | **0/4** ("Hi there") |
+
+  Script and inputs: `docs/findings/2026-12-16-chat-template-markers/` in `koydas/mac-llm-stack`.
+- **[I]** A fixture holding one model's markers would therefore show a lever-M gap that really comes from the
+  corpus. That is what happened in the mac-llm-stack benchmark: there, Gemma looked more robust than qwen3 on
+  that log.
 - **Proposal:**
   - Add an information line to `bin/check-oracle.mjs`: the fixture files shown to the model that contain a
     chat-template marker.
