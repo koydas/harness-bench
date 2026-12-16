@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { runOne, validateConfig } from '../src/runner.mjs';
+import { runOne, validateConfig, recordedConfig } from '../src/runner.mjs';
 import { loadTask, TASKS_DIR } from '../src/tasks.mjs';
 import { summarizeSeries } from '../src/metrics.mjs';
 
@@ -24,6 +24,19 @@ const task = await loadTask(TASK);
 const reference = JSON.parse(await fs.readFile(path.join(TASK, 'reference.json'), 'utf8')).changes;
 const fixtureFile = await fs.readFile(path.join(task.fixtureDir, 'src/lib/anthropic_client.mjs'), 'utf8');
 
+test('a pinned runner is validated and recorded; an unpinned one adds no config key', () => {
+  assert.throws(() => validateConfig({ ...base({ C: 0, S: 0, V: 0 }), runner: 3 }), /runner/);
+  assert.equal(recordedConfig({ ...base({ C: 0, S: 0, V: 0 }), runner: 'llamacpp' }).runner, 'llamacpp');
+  // Absent, not null: v7 records have no such key, so unpinned v8 series stay comparable with them (compare.mjs).
+  assert.equal('runner' in recordedConfig(base({ C: 0, S: 0, V: 0 })), false);
+});
+
+test('summarizeSeries lists the runners seen at either end of any run', () => {
+  const rec = (start, end) => ({ outcome: 'FAIL', task: 'T', category: 'c', tags: [], config: { seed: 1 }, metrics: { resolved: false, attempts: 1, rejections: 0, resends: 0, tokens: { input: 0, output: 0 }, wall_ms: 1 }, runtime_state: { start, end } });
+  const s = summarizeSeries([rec(null, { runner: 'llamacpp' }), rec({ runner: 'llamacpp' }, { runner: 'llamacpp' }), { ...rec(null, null), runtime_state: undefined }]);
+  assert.deepEqual(s.runtime, { runners: ['llamacpp'], runs_without_runner: 1 });
+});
+
 test('validateConfig refuses an unpinned seed or temperature', () => {
   assert.throws(() => validateConfig({ ...base({ C: 0, S: 0, V: 0 }), seed: undefined }), /seed/);
   assert.throws(() => validateConfig({ ...base({ C: 0, S: 0, V: 0 }), temperature: undefined }), /temperature/);
@@ -32,10 +45,14 @@ test('validateConfig refuses an unpinned seed or temperature', () => {
 
 test('V0: the first answer is graded; the reference resolves the task', async () => {
   const m = scripted(answer(reference));
-  const r = await runOne(base({ C: 0, S: 0, V: 0 }), task, { chatImpl: m.impl, hostImpl: () => ({ power_mode: 'high-performance', power_source: 'AC Power' }) });
+  const states = [null, { runner: 'llamacpp', context_length: 32768, size_vram: 1 }];
+  const runtimeImpl = async () => states.shift();
+  const r = await runOne(base({ C: 0, S: 0, V: 0 }), task, { chatImpl: m.impl, hostImpl: () => ({ power_mode: 'high-performance', power_source: 'AC Power' }), runtimeImpl });
   assert.equal(r.outcome, 'PASS');
   assert.deepEqual(r.host.start, { power_mode: 'high-performance', power_source: 'AC Power' });
-  assert.equal(r.record_version, 7);
+  assert.equal(r.record_version, 8);
+  // Read at both ends: the model is not loaded yet before the first call of a series.
+  assert.deepEqual(r.runtime_state, { start: null, end: { runner: 'llamacpp', context_length: 32768, size_vram: 1 } });
   assert.deepEqual(r.calls, [{ input: 10, output: 5, finish_reason: null, duration_ms: 1 }]);
   assert.equal(r.metrics.resolved, true);
   assert.equal(r.metrics.attempts, 1);

@@ -63,5 +63,10 @@ export function summarizeSeries(records) {
     },
     wall_ms: { p50: percentile(wall, 50), p95: percentile(wall, 95), total: wall.reduce((a, b) => a + b, 0) },
     host: { power_modes: seen('power_mode'), power_sources: seen('power_source'), runs_without_host: records.filter((r) => !r.host).length },
+    // Every runner seen at either end of a run (record version 8). A null start is a model not loaded yet, not a runner.
+    runtime: {
+      runners: [...new Set(records.flatMap((r) => [r.runtime_state?.start?.runner, r.runtime_state?.end?.runner]).filter((v) => v != null))],
+      runs_without_runner: records.filter((r) => r.runtime_state?.end?.runner == null).length,
+    },
   };
 }

@@ -92,6 +92,9 @@ Tags follow ADR-0005: **[F]** fact checked here, **[I]** inference, **[H]** hypo
   - Refuse to start a series on a runner other than the one in its config, if the config names one.
   - `compare.mjs` already refuses two runs whose `config` differs. Putting `runner` in the config extends that
     refusal for free.
+- **Done** on 2026-12-16 (record version 8, [ADR-0002 amendment](../adr/0002-lever-levels.md)). One change from the
+  proposal: the runner is only known once a call has loaded the model, so a pinned series is checked after each run,
+  not before the first one. `runner` enters the config only when pinned, so unpinned series stay comparable with v7.
 - **[F]** The ADR-0005 calibration in `compare.mjs` requires `model === 'qwen3:14b'`. A Gemma series could
   therefore never be scored as "calibrated" by mistake, even without this change.
 
@@ -144,7 +147,7 @@ Tags follow ADR-0005: **[F]** fact checked here, **[I]** inference, **[H]** hypo
 ## Order
 
 1. ~~Run (b)~~: done on 2026-12-16. The GGUF tag runs on `llamacpp` and honours the seed.
-2. Make (a) and point 2 permanent, before any series that is not `qwen3:14b`.
+2. Make (a) permanent, before any series that is not `qwen3:14b`. Point 2 is done (record version 8).
 3. ~~Run a first lever-M series~~: done on 2026-12-16 as `s08a`
    (`results/s08a-model-gemma4-e4b-gguf/`, see its ANALYSIS.md).
    - Gemma resolved 7/30 runs, against 10/30 for `s06a`. That gap is within noise and outside the calibration.

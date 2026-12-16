@@ -1,7 +1,7 @@
 # ADR-0002: What each lever level means, operationally
 
 - **Date:** 2026-11-27
-- **Status:** Proposed (to revisit after the first series) — amended 2026-11-27 (feedback contract, host pinning), 2026-11-28 (load-error excerpt), 2026-11-29 (code shown as written), 2026-12-02 (model timeout, relative paths)
+- **Status:** Proposed (to revisit after the first series) — amended 2026-11-27 (feedback contract, host pinning), 2026-11-28 (load-error excerpt), 2026-11-29 (code shown as written), 2026-12-02 (model timeout, relative paths), 2026-12-16 (Ollama runner)
 
 ## Context
 
@@ -97,3 +97,22 @@ The hidden tests are the oracle and are never shown or sent back, at any level.
 - ✅ A truncated answer is recorded with its `finish_reason`, not lost as a model error.
 - ⚠️ Answers that took more than 300 s now reach the oracle or the guards: a version 7 series can differ from version 6 on T08 and T09 without any lever change.
 - ⚠️ Version 7 is not comparable with version 6 on the feedback text of the runs that had a leaked path. A new V2 baseline is needed before comparing.
+
+## Amendment (2026-12-16): the Ollama runner is recorded, and can be pinned
+
+**Context.** `runtime: "ollama"` does not name the inference engine. On Apple Silicon, Ollama 0.40.16 serves the bare `gemma4:e4b` tag on its `mlx` runner, which ignores the seed even at temperature 0, and `gemma4:e4b-it-q4_K_M` on `llamacpp`, which honours it; `qwen3:14b` runs on `llamacpp` ([proposal](../proposals/gemma4-e4b-as-lever-m.md), points 1 and 2). An Ollama update can move a model to another runner with no change in the config. Like the power mode before the 2026-11-27 amendment, the engine was a hidden variable.
+
+**Decision.**
+
+- For an `ollama` runtime, every run reads `/api/ps` at both ends and records the loaded model's `runner`, `context_length` and `size_vram` as `runtime_state: { start, end }`. `start` is `null` before the first call of a series loads the model; `null` also means the server could not be read. Other runtimes record `null`.
+- A config can pin the engine with `runner` (e.g. `"llamacpp"`). The runner is only known once a call has loaded the model, so the series checks it after every run, the first included, and stops on another runner or an unreadable one. It does not check before the first run.
+- `runner` enters the recorded `config` only when pinned. An unpinned series records the same `config` keys as version 7, so `compare.mjs` still pairs it with version 7 series; a pinned one is only compared with series pinning the same runner.
+- The summary and the scorecard list the runners seen; more than one is flagged.
+- Records carry `record_version: 8`. No message to the model changes.
+
+**Consequences.**
+
+- ✅ A run on the wrong engine is visible in its record, and stops a pinned series after one run.
+- ✅ Version 8 changes nothing the model sees: unpinned results stay comparable with version 7.
+- ⚠️ A pinned series can keep one run made on the wrong runner (the first) before it stops; that run is in `runs.jsonl` with its `runtime_state` and must be dropped before analysis.
+- ⚠️ `runtime_state.start` is `null` on the first run of every series, by design; only `end` says which runner served the run.
