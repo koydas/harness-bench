@@ -11,8 +11,8 @@ rates here.
 This proposal only lists what that work found that affects this bench. There are three points; the first one
 blocks any Gemma series.
 
-`src/compare.mjs` and `bin/compare.mjs`, cited in points 1 and 2, come from the `codex/compare-resume` branch,
-which is not merged into `main` yet. Their mentions here describe that branch.
+`src/compare.mjs` and `bin/compare.mjs`, cited in points 1 and 2, come from koydas/harness-bench#3, merged into
+`main` on 2026-12-16.
 
 Tags follow ADR-0005: **[F]** fact checked here, **[I]** inference, **[H]** hypothesis.
 
