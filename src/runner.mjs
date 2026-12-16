@@ -39,6 +39,10 @@ export function validateConfig(config) {
 const answerFormatOf = (config) => config.answer_format ?? 'json';
 const responseFormatOf = (config) => config.response_format ?? (answerFormatOf(config) === 'json' ? 'json_object' : 'none');
 
+export function recordedConfig(config) {
+  return { levers: config.levers, answer_format: answerFormatOf(config), response_format: responseFormatOf(config), host: config.host ?? null, model: { base_url: config.model.base_url, model: config.model.model, reasoning_effort: config.model.reasoning_effort ?? null }, runtime: config.runtime, seed: config.seed, temperature: config.temperature, max_tokens: config.max_tokens };
+}
+
 /** V2: the fixture's existing tests on a copy of the patched fixture, existing test files restored first. */
 async function runVisibleTests(adl, task, changes) {
   const work = await adl.applyPatchToCopy(task.fixtureDir, changes);
@@ -162,7 +166,7 @@ export async function runOne(config, task, { chatImpl = chat, now = Date.now, ho
     task: task.id,
     category: task.category,
     tags: task.tags ?? [],
-    config: { levers, answer_format: answerFormat, response_format: responseFormat, host: config.host ?? null, model: { base_url: config.model.base_url, model: config.model.model, reasoning_effort: config.model.reasoning_effort ?? null }, runtime: config.runtime, seed: config.seed, temperature: config.temperature, max_tokens: config.max_tokens },
+    config: recordedConfig(config),
     adl: adl.revision,
     // Sampled at both ends of the run: a change of power mode mid-run shows as two different values.
     host: { start: hostAtStart, end: hostImpl() },
