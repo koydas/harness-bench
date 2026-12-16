@@ -60,6 +60,22 @@ Tags follow ADR-0005: **[F]** fact checked here, **[I]** inference, **[H]** hypo
   - On failure: the series is refused, or recorded as `seed_honoured: false` and limited to descriptive output.
     `compare.mjs` already gives "Descriptive only" outside the calibration.
   - Cost: 4 short calls.
+  - **Done** on 2026-12-16 as `bin/check-seed.mjs` (`src/seed_check.mjs`). It sends the first prompt of a run, as
+    `runOne` builds it, with the config's format and temperature and `max_tokens` 64. On failure it exits 1: the
+    series is refused by hand. Recording `seed_honoured` in the run is not implemented.
+  - **[F]** First run of the script, same Ollama, T01, seed 1000, T=0.7:
+
+    | Model | Model loaded by the check (cold) | Model already loaded (warm) |
+    |---|---|---|
+    | `qwen3:14b` | honoured, 2 checks out of 2 | honoured |
+    | `gemma4:e4b-it-q4_K_M` | **not honoured, 3 checks out of 3**: the 1st answer differs, the 2nd and 3rd agree | honoured on every warm check (T01 twice, T02, T05, T07 twice) |
+
+    A new prompt on the warm model (T02, T05, T07) is honoured, so the prompt cache is not the cause: the first call
+    after a load is.
+  - **[I]** A series starts on whatever model state it finds. The first run of a Gemma series (T01, seed 1000 in
+    `s08a`) is likely the first call after a load, so a replay of it on a warm model can answer differently. The
+    other 29 runs of `s08a` followed a warm call.
+  - **[H]** One warm-up call before the first run of a series would remove the effect. Not implemented.
 - **(b) Use the GGUF tag `gemma4:e4b-it-q4_K_M`, not `gemma4:e4b`.** This was verified on 2026-12-16 with the
   same script and the same Ollama:
   - **[F]** It loads on the `llamacpp` runner, at 100 % GPU.
@@ -147,7 +163,8 @@ Tags follow ADR-0005: **[F]** fact checked here, **[I]** inference, **[H]** hypo
 ## Order
 
 1. ~~Run (b)~~: done on 2026-12-16. The GGUF tag runs on `llamacpp` and honours the seed.
-2. Make (a) permanent, before any series that is not `qwen3:14b`. Point 2 is done (record version 8).
+2. ~~Make (a) and point 2 permanent~~: both done on 2026-12-16 (`bin/check-seed.mjs`, record version 8). Left open:
+   a warm-up call before a series, for the first-call-after-load effect of point 1a.
 3. ~~Run a first lever-M series~~: done on 2026-12-16 as `s08a`
    (`results/s08a-model-gemma4-e4b-gguf/`, see its ANALYSIS.md).
    - Gemma resolved 7/30 runs, against 10/30 for `s06a`. That gap is within noise and outside the calibration.

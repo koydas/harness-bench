@@ -65,6 +65,12 @@ pmset -g batt
 
 The published s06 configs pin macOS high-performance mode and AC power. Ensure the host actually reports those conditions; the runner refuses a mismatch or stops if either condition changes. On another host, use a local copy of the config with appropriate host settings and a different series ID; report it as a new experiment, not an exact reproduction of the original timing.
 
+Check that the runtime/model pair honours the seed: 4 short calls with the first prompt of T01, no oracle. Exit 1 means the seed is not honoured, and series that pair runs by seed are not meaningful on that pair. Run it with the model already loaded: on 2026-12-16 the first answer after `gemma4:e4b-it-q4_K_M` loads differed from the next ones (see the [proposal](proposals/gemma4-e4b-as-lever-m.md), point 1), and the script says whether it loaded the model.
+
+```bash
+node bin/check-seed.mjs --config configs/s06a-v7-baseline-qwen3-14b.json
+```
+
 A single smoke run checks the entire path (including the final oracle):
 
 ```bash
