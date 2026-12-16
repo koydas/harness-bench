@@ -50,10 +50,11 @@ Follow the [setup and reproduction steps](docs/REPRODUCIBILITY.md) first (Node >
 ```bash
 npm test                                    # scripted model, no endpoint
 npm run check:oracle                         # validate reference, fixture and adversarial shortcuts
+node bin/check-seed.mjs --config configs/s06a-v7-baseline-qwen3-14b.json   # does this runtime/model pair honour the seed?
 node bin/series.mjs --config configs/s06a-v7-baseline-qwen3-14b.json
 ```
 
-The full reference series takes about 74 minutes on the recorded host; the guide includes a single-task smoke test. The host pin is macOS high-performance mode and AC power.
+`bin/check-seed.mjs` sends a run's first prompt 4 times (seed ×3, then seed+1) and exits 1 when the seed is not honoured; run it before the first series on a new runtime/model pair. The full reference series takes about 74 minutes on the recorded host; the guide includes a single-task smoke test. The host pin is macOS high-performance mode and AC power.
 
 ## Compare two runs
 

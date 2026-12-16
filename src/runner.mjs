@@ -80,6 +80,15 @@ async function listFiles(root, rel = '') {
 /**
  * @returns {Promise<object>} the run record (see docs/metrics.md)
  */
+/** The messages of a run's first model call (the same for runOne and bin/check-seed.mjs), and the ADL context the guards use. */
+export async function firstPrompt(config, task, adl) {
+  adl ??= await loadAdl();
+  const issueCfg = { issueNumber: String(task.issue.number), issueTitle: task.issue.title, issueBody: task.issue.body };
+  const adlContext = await adl.buildGenerationContext({ config: issueCfg, root: task.fixtureDir });
+  const messages = initialMessages(config.levers, task, adlContext, await contextBlock(task.dir, config.levers.C), answerFormatOf(config));
+  return { messages, json: responseFormatOf(config) === 'json_object', adlContext, issueCfg };
+}
+
 export async function runOne(config, task, { chatImpl = chat, now = Date.now, hostImpl = readHost, runtimeImpl = readRuntime } = {}) {
   validateConfig(config);
   const adl = await loadAdl();
@@ -89,9 +98,7 @@ export async function runOne(config, task, { chatImpl = chat, now = Date.now, ho
   const start = now();
   const hostAtStart = hostImpl();
   const runtimeAtStart = await runtimeImpl(config);
-  const issueCfg = { issueNumber: String(task.issue.number), issueTitle: task.issue.title, issueBody: task.issue.body };
-  const adlContext = await adl.buildGenerationContext({ config: issueCfg, root: task.fixtureDir });
-  const messages = initialMessages(levers, task, adlContext, await contextBlock(task.dir, levers.C), answerFormat);
+  const { messages, adlContext, issueCfg } = await firstPrompt(config, task, adl);
 
   const maxAttempts = levers.V === 0 ? 1 : MAX_ATTEMPTS;
   const tokens = { input: 0, output: 0, unreported_calls: 0 };
