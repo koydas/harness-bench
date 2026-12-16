@@ -1,7 +1,7 @@
 # Proposal: what a Gemma 4 E4B series needs first (not applied)
 
-**Status:** not applied. This proposal does not change any code, config or series. Point 1 (b) and the
-asymmetry of point 3 were verified on 2026-12-16.
+**Status:** not applied. This proposal does not change any code. Point 1 (b) and the asymmetry of point 3 were
+verified on 2026-12-16, and a first series (`s08a`) was run the same day.
 
 **Origin:** the `qwen3:14b` vs `gemma4:e4b` benchmark of 2026-12-16 in `mac-llm-stack`
 (`docs/benchmarks/2026-12-16-qwen3-vs-gemma4/`, ADR 0006 of that repository). That benchmark measured file
@@ -145,5 +145,9 @@ Tags follow ADR-0005: **[F]** fact checked here, **[I]** inference, **[H]** hypo
 
 1. ~~Run (b)~~: done on 2026-12-16. The GGUF tag runs on `llamacpp` and honours the seed.
 2. Make (a) and point 2 permanent, before any series that is not `qwen3:14b`.
-3. Run a first lever-M series on `gemma4:e4b-it-q4_K_M`, with the same levers and seeds as `s06a`.
+3. ~~Run a first lever-M series~~: done on 2026-12-16 as `s08a`
+   (`results/s08a-model-gemma4-e4b-gguf/`, see its ANALYSIS.md).
+   - Gemma resolved 7/30 runs, against 10/30 for `s06a`. That gap is within noise and outside the calibration.
+   - The series took 19 min, against 73 min for `s06a`.
+   - Its main failure mode is JavaScript that does not parse, written inside the JSON answers.
 4. Point 3 can come at any time; it changes no current result.
