@@ -18,6 +18,7 @@ import { runOne, recordedConfig, RECORD_VERSION, validateConfig } from '../src/r
 import { summarizeSeries } from '../src/metrics.mjs';
 import { datasetDigest, toScorecardRun, formatScorecard } from '../src/scorecard.mjs';
 import { readHost, assertHost } from '../src/host.mjs';
+import { assertRunner } from '../src/runtime.mjs';
 import { delimiterConflicts } from '../src/answer_format.mjs';
 
 const { values } = parseArgs({ options: { resume: { type: 'string' }, config: { type: 'string' }, task: { type: 'string', multiple: true }, k: { type: 'string' }, out: { type: 'string', default: path.join(BENCH_ROOT, 'results') } } });
@@ -85,6 +86,8 @@ for (const task of tasks) {
     await fs.appendFile(runsFile, `${JSON.stringify(rec)}\n`);
     try {
       assertHost(base.host, rec.host.end, `after ${task.id} seed=${config.seed}`);
+      // The runner is only known once a call has loaded the model, so a pinned runner is checked after each run.
+      assertRunner(base.runner, rec.runtime_state?.end, `after ${task.id} seed=${config.seed}`);
     } catch (err) {
       console.error(`${err.message}: series stopped, ${records.length} runs kept in ${runsFile}`);
       process.exit(2);
@@ -94,7 +97,7 @@ for (const task of tasks) {
 }
 
 const summary = summarizeSeries(records);
-const meta = { run_id: runId, ts: new Date().toISOString(), series: base.series, runtime: base.runtime, config: records[0].config, adl: adl.revision, dataset_sha256: datasetDigest(tasks), host: { pinned: base.host ?? null, start, end: readHost() } };
+const meta = { run_id: runId, ts: new Date().toISOString(), series: base.series, runtime: base.runtime, config: records[0].config, adl: adl.revision, dataset_sha256: datasetDigest(tasks), host: { pinned: base.host ?? null, start, end: readHost() }, runner: { pinned: base.runner ?? null, seen: summary.runtime.runners } };
 const run = toScorecardRun({ meta, summary });
 await fs.writeFile(path.join(dir, 'summary.json'), `${JSON.stringify({ meta, summary, scorecard_run: run }, null, 2)}\n`);
 await fs.writeFile(path.join(dir, 'SCORECARD.md'), formatScorecard(run, summary, tasks));

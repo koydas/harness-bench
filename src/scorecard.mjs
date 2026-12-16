@@ -58,6 +58,13 @@ function hostLine(h) {
   return `${h.power_modes.join(' + ')} / ${h.power_sources.join(' + ')}${mixed ? ' ⚠️ mixed: wall times are not comparable' : ''}`;
 }
 
+function runnerLine(r) {
+  if (!r) return '— (not recorded)';
+  if (!r.runners.length) return '— (not recorded)';
+  const mixed = r.runners.length > 1;
+  return `${r.runners.join(' + ')}${r.runs_without_runner ? ` (unknown on ${r.runs_without_runner} runs)` : ''}${mixed ? ' ⚠️ mixed: runs are not comparable' : ''}`;
+}
+
 export function formatScorecard(run, summary, tasks) {
   const c = run.config;
   const L = c.levers;
@@ -83,6 +90,7 @@ export function formatScorecard(run, summary, tasks) {
     `| wall time p50 / p95 per run (ms) | ${fmt(summary.wall_ms.p50)} / ${fmt(run.latency_p95_ms)} |`,
     `| wall time, whole series | ${(summary.wall_ms.total / 60000).toFixed(1)} min |`,
     `| host power mode / source | ${hostLine(summary.host)} |`,
+    `| runtime runner | ${runnerLine(summary.runtime)} |`,
     `| tokens in / out (${run.tokens_source}) | ${run.tokens_est.in} / ${run.tokens_est.out} |`,
     `| tokens per run (mean) | ${fmt(summary.tokens.mean_per_run)} |`,
     `| cost | — (local runtime) |`,

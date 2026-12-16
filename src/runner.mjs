@@ -9,6 +9,7 @@ import { contextBlock, initialMessages, feedbackMessage, lenientChanges } from '
 import { graderInput } from './tasks.mjs';
 import { summarizeTapFailures } from './feedback.mjs';
 import { readHost } from './host.mjs';
+import { readRuntime } from './runtime.mjs';
 import { ANSWER_FORMATS, parseBlocks } from './answer_format.mjs';
 
 export const MAX_ATTEMPTS = 3;
@@ -18,7 +19,9 @@ export const MAX_ATTEMPTS = 3;
 // 5: answer_format and response_format are part of the config (ADR-0003); the json path is unchanged.
 // 6: every model call is recorded with its usage, duration and finish_reason (ADR-0004); no message changes.
 // 7: model calls over node:http, no 300 s cut; grading-copy paths relative in test feedback (ADR-0002, 2026-12-02).
-export const RECORD_VERSION = 7;
+// 8: the Ollama runner, context and VRAM of the loaded model are recorded at both ends of a run (`runtime_state`), and
+//    a series can pin the runner (`runner` in the config); no message changes (ADR-0002, 2026-12-16).
+export const RECORD_VERSION = 8;
 
 export function validateConfig(config) {
   const { levers, model, seed, temperature, max_tokens, runtime } = config ?? {};
@@ -30,6 +33,7 @@ export function validateConfig(config) {
   if (!Number.isInteger(max_tokens)) throw new Error('config.max_tokens must be an integer');
   if (!runtime) throw new Error('config.runtime must name the runtime of the series (ollama | mlx | groq | …)');
   if (config.host != null && (typeof config.host !== 'object' || Array.isArray(config.host))) throw new Error('config.host must be an object, e.g. { "power_mode": "high-performance", "power_source": "AC Power" }');
+  if (config.runner != null && (typeof config.runner !== 'string' || !config.runner)) throw new Error('config.runner must name the inference engine to pin, e.g. "llamacpp" (Ollama /api/ps)');
   if (!ANSWER_FORMATS.includes(answerFormatOf(config))) throw new Error(`config.answer_format must be one of ${ANSWER_FORMATS.join(', ')}`);
   if (!['json_object', 'none'].includes(responseFormatOf(config))) throw new Error('config.response_format must be json_object or none');
   if (answerFormatOf(config) === 'blocks' && responseFormatOf(config) !== 'none') throw new Error('config.response_format must be none with answer_format blocks');
@@ -40,7 +44,10 @@ const answerFormatOf = (config) => config.answer_format ?? 'json';
 const responseFormatOf = (config) => config.response_format ?? (answerFormatOf(config) === 'json' ? 'json_object' : 'none');
 
 export function recordedConfig(config) {
-  return { levers: config.levers, answer_format: answerFormatOf(config), response_format: responseFormatOf(config), host: config.host ?? null, model: { base_url: config.model.base_url, model: config.model.model, reasoning_effort: config.model.reasoning_effort ?? null }, runtime: config.runtime, seed: config.seed, temperature: config.temperature, max_tokens: config.max_tokens };
+  const recorded = { levers: config.levers, answer_format: answerFormatOf(config), response_format: responseFormatOf(config), host: config.host ?? null, model: { base_url: config.model.base_url, model: config.model.model, reasoning_effort: config.model.reasoning_effort ?? null }, runtime: config.runtime, seed: config.seed, temperature: config.temperature, max_tokens: config.max_tokens };
+  // Only when pinned: a key absent from v7 records would make every later series incomparable with them (compare.mjs).
+  if (config.runner != null) recorded.runner = config.runner;
+  return recorded;
 }
 
 /** V2: the fixture's existing tests on a copy of the patched fixture, existing test files restored first. */
@@ -73,7 +80,7 @@ async function listFiles(root, rel = '') {
 /**
  * @returns {Promise<object>} the run record (see docs/metrics.md)
  */
-export async function runOne(config, task, { chatImpl = chat, now = Date.now, hostImpl = readHost } = {}) {
+export async function runOne(config, task, { chatImpl = chat, now = Date.now, hostImpl = readHost, runtimeImpl = readRuntime } = {}) {
   validateConfig(config);
   const adl = await loadAdl();
   const { levers } = config;
@@ -81,6 +88,7 @@ export async function runOne(config, task, { chatImpl = chat, now = Date.now, ho
   const responseFormat = responseFormatOf(config);
   const start = now();
   const hostAtStart = hostImpl();
+  const runtimeAtStart = await runtimeImpl(config);
   const issueCfg = { issueNumber: String(task.issue.number), issueTitle: task.issue.title, issueBody: task.issue.body };
   const adlContext = await adl.buildGenerationContext({ config: issueCfg, root: task.fixtureDir });
   const messages = initialMessages(levers, task, adlContext, await contextBlock(task.dir, levers.C), answerFormat);
@@ -161,6 +169,7 @@ export async function runOne(config, task, { chatImpl = chat, now = Date.now, ho
     : { outcome: 'FAIL', failure: modelError ? 'MODEL_ERROR' : blocked ? 'BLOCKED' : 'NO_PATCH', path: null, checks: [] };
 
   const rejections = events.filter((e) => e.kind === 'guard').length;
+  const runtimeAtEnd = await runtimeImpl(config);
   return {
     record_version: RECORD_VERSION,
     task: task.id,
@@ -170,6 +179,8 @@ export async function runOne(config, task, { chatImpl = chat, now = Date.now, ho
     adl: adl.revision,
     // Sampled at both ends of the run: a change of power mode mid-run shows as two different values.
     host: { start: hostAtStart, end: hostImpl() },
+    // The loaded model's runner at both ends: start is null before the first call of a series loads the model.
+    runtime_state: { start: runtimeAtStart, end: runtimeAtEnd },
     fixture_sha256: task.fixture.sha256,
     grader_sha256: task.grader.sha256,
     outcome: oracle.outcome,

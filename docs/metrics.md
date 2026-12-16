@@ -4,10 +4,11 @@
 
 | Field | Meaning |
 |---|---|
-| `record_version` | `7` since the ADR-0002 amendment of 2026-12-02 (model calls without the 300 s cut, grading-copy paths relative); `6` since ADR-0004 (`calls` recorded, no message changes); `5` since ADR-0003 (`answer_format` and `response_format` recorded, json path unchanged); `4` since the ADR-0002 amendment of 2026-11-29 (code shown as written); `3` for s03 (load errors keep Node's excerpt); `2` for s02 (test-failure summary, shape restated, host recorded); `1` for s01 |
-| `config` | `levers {C, S, V}`, `model {base_url, model, reasoning_effort}`, `runtime`, `seed`, `temperature`, `max_tokens`, `answer_format`, `response_format` (ADR-0003), `host` (the pinned power mode / source, or `null`) |
+| `record_version` | `8` since the ADR-0002 amendment of 2026-12-16 (`runtime_state` recorded, `runner` pinnable, no message changes); `7` since the ADR-0002 amendment of 2026-12-02 (model calls without the 300 s cut, grading-copy paths relative); `6` since ADR-0004 (`calls` recorded, no message changes); `5` since ADR-0003 (`answer_format` and `response_format` recorded, json path unchanged); `4` since the ADR-0002 amendment of 2026-11-29 (code shown as written); `3` for s03 (load errors keep Node's excerpt); `2` for s02 (test-failure summary, shape restated, host recorded); `1` for s01 |
+| `config` | `levers {C, S, V}`, `model {base_url, model, reasoning_effort}`, `runtime`, `seed`, `temperature`, `max_tokens`, `answer_format`, `response_format` (ADR-0003), `host` (the pinned power mode / source, or `null`), `runner` (only when the series pins one) |
 | `adl` | `{ sha, dirty }` of the ADL checkout the run imported |
 | `host` | `{ start, end }`: `power_mode`, `power_source` read at both ends of the run |
+| `runtime_state` | `{ start, end }` from Ollama's `/api/ps` at both ends of the run: `runner` (`llamacpp`, `mlx`, …), `context_length`, `size_vram` of the series model; `null` when it is not loaded yet (the first run's `start`), when the server cannot be read, or for a runtime other than `ollama` (version 8) |
 | `fixture_sha256`, `grader_sha256` | digests of the task's trees |
 | `outcome` | `PASS` / `FAIL` / `ERROR` from ADL's `evaluatePatch`, or `FAIL` with `NO_PATCH`, `BLOCKED`, `MODEL_ERROR` when nothing was graded |
 | `failure` | oracle code (`HIDDEN_TESTS_FAILED`, `EXISTING_TESTS_FAILED`, `GRADER_TAMPERING`, `PATH_NOT_ALLOWED`, …) |
@@ -42,6 +43,7 @@
 | `wall_ms` | p50 / p95 per run, and the total |
 | `tokens` | totals and mean per run |
 | `host` | power modes and sources seen at either end of any run, and runs with no host record |
+| `runtime` | `runners` seen at either end of any run, and `runs_without_runner` (no runner at the end of the run) |
 
 Variance over k: with seeds `seed … seed+k−1` at a pinned temperature, `consistency` and the per-task fractions say *which* tasks are unstable; `resolution_stddev_across_seeds` says how much the headline number moves.
 
@@ -51,4 +53,5 @@ Variance over k: with seeds `seed … seed+k−1` at a pinned temperature, `cons
 - One runtime per series (`runtime` in the config); the series runs one request at a time.
 - A Δ between two scorecards is only meaningful on the same `dataset_sha256` and the same ADL SHA.
 - The host can be pinned (`host` in the config, ADR-0002 amendment): the series refuses to start on another power mode or source and stops if it changes. Wall times are only compared within one power mode.
+- The Ollama runner can be pinned (`runner` in the config, ADR-0002 amendment of 2026-12-16): the series stops after the first run whose model is on another runner, or whose runner cannot be read. Unpinned, it is still recorded in every run.
 - A Δ on V is only meaningful between records of the same `record_version`.
