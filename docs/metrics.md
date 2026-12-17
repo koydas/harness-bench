@@ -50,7 +50,7 @@ Variance over k: with seeds `seed … seed+k−1` at a pinned temperature, `cons
 ## Pinning
 
 - `seed` and `temperature` are required in the config (`validateConfig`). Ollama honours the seed (checked 2026-11-27: same seed, same text at temperature 0.8; another seed, another text). The same seed and prompt can still give another text after a different preceding request (2 of 9 replays, 2026-11-29): a partial replay is paired only where its first answers match.
-- `bin/check-seed.mjs` checks a runtime/model pair before its first series: the first prompt of a run 3 times at the seed must give one text, and once at seed+1 another (exit 1 otherwise). On 2026-12-16 `qwen3:14b` passed cold and warm; `gemma4:e4b-it-q4_K_M` passed warm and failed on every check that loaded the model (its first answer after the load differs).
+- `bin/check-seed.mjs` checks a runtime/model pair before its first series: the first prompt of a run 3 times at the seed must give one text, and once at seed+1 another (exit 0; exit 1 otherwise; exit 2 when inconclusive: an answer empty at `max_tokens`, or a model error, which is no verdict on the pair). On 2026-12-16 `qwen3:14b` passed cold and warm; `gemma4:e4b-it-q4_K_M` passed warm and failed on every check that loaded the model (its first answer after the load differs).
 - One runtime per series (`runtime` in the config); the series runs one request at a time.
 - A Δ between two scorecards is only meaningful on the same `dataset_sha256` and the same ADL SHA.
 - The host can be pinned (`host` in the config, ADR-0002 amendment): the series refuses to start on another power mode or source and stops if it changes. Wall times are only compared within one power mode.

@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { judgeSeed, checkSeed, checkMaxTokens, CHECK_MAX_TOKENS, REASONING_CHECK_MAX_TOKENS } from '../src/seed_check.mjs';
+import { judgeSeed, checkSeed, checkMaxTokens, parseMaxTokens, seedOutcome, CHECK_MAX_TOKENS, REASONING_CHECK_MAX_TOKENS, EXIT_HONOURED, EXIT_NOT_HONOURED, EXIT_INCONCLUSIVE } from '../src/seed_check.mjs';
 import { firstPrompt } from '../src/runner.mjs';
 import { loadTask, TASKS_DIR } from '../src/tasks.mjs';
 
@@ -50,10 +50,22 @@ test('checkSeed sends the first prompt of a run: seed 3 times, then seed+1, shor
   }
 });
 
-test('checkSeed: a model error is a failed check, not a crash', async () => {
-  const r = await checkSeed(config, task, { chatImpl: async () => { throw new Error('model HTTP 500'); } });
+test('checkSeed: a model error stops the check without a crash, with the error and what came before it', async () => {
+  let n = 0;
+  const chatImpl = async () => { n += 1; if (n === 3) throw new Error('model HTTP 500'); return { content: 'same', finish_reason: 'stop', usage: {} }; };
+  const r = await checkSeed(config, task, { chatImpl });
   assert.equal(r.honoured, false);
+  assert.equal(r.capped, false);
+  assert.equal(r.error, 'model HTTP 500');
   assert.match(r.reason, /model HTTP 500/);
+  assert.deepEqual(r.texts, ['same', 'same']);
+  assert.deepEqual(r.finish_reasons, ['stop', 'stop']);
+  assert.equal(r.max_tokens, CHECK_MAX_TOKENS);
+});
+
+test('checkSeed: a completed check has no error', async () => {
+  const r = await checkSeed(config, task, { chatImpl: async () => ({ content: 'same', usage: {} }) });
+  assert.equal(r.error, null);
 });
 
 // Defect (s09a, 2026-12-16): gpt-oss:20b cannot switch reasoning off. At max_tokens 64 its reasoning used the whole
@@ -100,4 +112,57 @@ test('checkSeed: reasoning that eats the whole cap is reported as a cap problem'
   assert.equal(r.honoured, false);
   assert.equal(r.capped, true);
   assert.match(r.reason, /max_tokens 64/);
+});
+
+test('judgeSeed: one answer cut at the cap among answers with text is still capped', () => {
+  const j = judgeSeed(['a', '', 'a', 'b'], ['stop', 'length', 'stop', 'stop'], 64);
+  assert.equal(j.honoured, false);
+  assert.equal(j.capped, true);
+  assert.match(j.reason, /max_tokens 64/);
+});
+
+test('judgeSeed: an empty answer at the cap takes precedence over one the model ended itself', () => {
+  const j = judgeSeed(['', '', 'a', 'b'], ['stop', 'length', 'stop', 'stop'], 64);
+  assert.equal(j.capped, true);
+  assert.match(j.reason, /--max-tokens/);
+});
+
+test('checkMaxTokens: an absent reasoning_effort counts as none, and none is matched without case', () => {
+  const { reasoning_effort, ...noEffort } = { ...config.model };
+  assert.equal(reasoning_effort, undefined);
+  assert.equal(checkMaxTokens({ ...config, model: noEffort }), CHECK_MAX_TOKENS);
+  assert.equal(checkMaxTokens({ ...config, model: { ...config.model, reasoning_effort: 'None' } }), CHECK_MAX_TOKENS);
+  assert.equal(checkMaxTokens({ ...config, model: { ...config.model, reasoning_effort: 'NONE' } }), CHECK_MAX_TOKENS);
+});
+
+// Defect (PR #8 review): `--max-tokens=` (empty) fell back to the default instead of being refused, and Number() let
+// 1e3, 0x10 and padded values through.
+test('parseMaxTokens: absent gives the config default, digits are taken, anything else is refused', () => {
+  const reasoning = { ...config, model: { ...config.model, reasoning_effort: 'low' } };
+  assert.equal(parseMaxTokens(undefined, config), CHECK_MAX_TOKENS);
+  assert.equal(parseMaxTokens(undefined, reasoning), REASONING_CHECK_MAX_TOKENS);
+  assert.equal(parseMaxTokens('300', config), 300);
+  for (const bad of ['', '0', '-5', '1.5', '1e3', '0x10', ' 64', '64 ', 'abc', '99999999999999999999']) {
+    assert.throws(() => parseMaxTokens(bad, config), /--max-tokens must be a positive integer/, JSON.stringify(bad));
+  }
+});
+
+// Defect (PR #8 review): the CLI printed "seed NOT honoured" and exited 1, the signal to refuse a pair, for a check
+// whose answers were cut at the cap or that hit a model error: no verdict was reached.
+test('seedOutcome: 0 honoured, 1 not honoured, 2 inconclusive (capped or model error)', async () => {
+  assert.deepEqual(seedOutcome(judgeSeed(['a', 'a', 'a', 'b'])), { exitCode: EXIT_HONOURED, message: 'seed honoured: 1 text at the seed, another at seed+1' });
+  assert.deepEqual([EXIT_HONOURED, EXIT_NOT_HONOURED, EXIT_INCONCLUSIVE], [0, 1, 2]);
+
+  const moved = seedOutcome(judgeSeed(['a', 'b', 'b', 'c']));
+  assert.equal(moved.exitCode, EXIT_NOT_HONOURED);
+  assert.match(moved.message, /^seed NOT honoured: 2 distinct answers/);
+
+  const capped = seedOutcome(await checkSeed(config, task, { chatImpl: async () => ({ content: '', finish_reason: 'length', usage: {} }) }));
+  assert.equal(capped.exitCode, EXIT_INCONCLUSIVE);
+  assert.match(capped.message, /^check inconclusive \(capped\): .*max_tokens 64/);
+  assert.doesNotMatch(capped.message, /NOT honoured/);
+
+  const failed = seedOutcome(await checkSeed(config, task, { chatImpl: async () => { throw new Error('model HTTP 500'); } }));
+  assert.equal(failed.exitCode, EXIT_INCONCLUSIVE);
+  assert.equal(failed.message, 'check inconclusive (model error): model HTTP 500');
 });
