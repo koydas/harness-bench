@@ -67,6 +67,8 @@ The published s06 configs pin macOS high-performance mode and AC power. Ensure t
 
 Check that the runtime/model pair honours the seed: 4 short calls with the first prompt of T01, no oracle. Exit 1 means the seed is not honoured, and series that pair runs by seed are not meaningful on that pair. Run it with the model already loaded: on 2026-12-16 the first answer after `gemma4:e4b-it-q4_K_M` loads differed from the next ones (see the [proposal](proposals/gemma4-e4b-as-lever-m.md), point 1), and the script says whether it loaded the model.
 
+The answers are short: `max_tokens` 64, or 2048 when the config lets the model reason (`reasoning_effort` other than `none`), because a reasoning model spends a short budget before its answer starts. `--max-tokens <n>` overrides it. Each answer is printed with its `finish_reason`; an empty answer cut at the cap is reported as such, not as a seed result.
+
 ```bash
 node bin/check-seed.mjs --config configs/s06a-v7-baseline-qwen3-14b.json
 ```
