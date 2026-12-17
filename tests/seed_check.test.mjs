@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { judgeSeed, checkSeed, checkMaxTokens, parseMaxTokens, seedOutcome, CHECK_MAX_TOKENS, REASONING_CHECK_MAX_TOKENS, EXIT_HONOURED, EXIT_NOT_HONOURED, EXIT_INCONCLUSIVE } from '../src/seed_check.mjs';
+import { judgeSeed, checkSeed, checkMaxTokens, parseMaxTokens, seedOutcome, selectTask, usageOutcome, CHECK_MAX_TOKENS, REASONING_CHECK_MAX_TOKENS, EXIT_HONOURED, EXIT_NOT_HONOURED, EXIT_INCONCLUSIVE, EXIT_USAGE } from '../src/seed_check.mjs';
 import { firstPrompt } from '../src/runner.mjs';
 import { loadTask, TASKS_DIR } from '../src/tasks.mjs';
 
@@ -11,7 +11,7 @@ const task = await loadTask(path.join(TASKS_DIR, 'T03-anthropic-prompt-caching')
 const config = { series: 't', runtime: 'test', levers: { C: 1, S: 1, V: 2 }, model: { base_url: 'http://x', model: 'scripted' }, seed: 1000, temperature: 0.7, max_tokens: 8192 };
 
 test('judgeSeed: three identical answers at the seed and another at seed+1 honour the seed', () => {
-  assert.deepEqual(judgeSeed(['a', 'a', 'a', 'b']), { honoured: true, distinct_at_seed: 1, other_seed_differs: true, capped: false, reason: null });
+  assert.deepEqual(judgeSeed(['a', 'a', 'a', 'b']), { honoured: true, distinct_at_seed: 1, other_seed_differs: true, capped: false, empty: false, reason: null });
 });
 
 test('judgeSeed: answers that move at the same seed do not honour it (MLX gemma4:e4b, 2026-12-16)', () => {
@@ -149,9 +149,9 @@ test('parseMaxTokens: absent gives the config default, digits are taken, anythin
 
 // Defect (PR #8 review): the CLI printed "seed NOT honoured" and exited 1, the signal to refuse a pair, for a check
 // whose answers were cut at the cap or that hit a model error: no verdict was reached.
-test('seedOutcome: 0 honoured, 1 not honoured, 2 inconclusive (capped or model error)', async () => {
+test('seedOutcome: 0 honoured, 1 not honoured, 2 inconclusive (capped, model error or empty answer), 3 usage', async () => {
   assert.deepEqual(seedOutcome(judgeSeed(['a', 'a', 'a', 'b'])), { exitCode: EXIT_HONOURED, message: 'seed honoured: 1 text at the seed, another at seed+1' });
-  assert.deepEqual([EXIT_HONOURED, EXIT_NOT_HONOURED, EXIT_INCONCLUSIVE], [0, 1, 2]);
+  assert.deepEqual([EXIT_HONOURED, EXIT_NOT_HONOURED, EXIT_INCONCLUSIVE, EXIT_USAGE], [0, 1, 2, 3]);
 
   const moved = seedOutcome(judgeSeed(['a', 'b', 'b', 'c']));
   assert.equal(moved.exitCode, EXIT_NOT_HONOURED);
@@ -165,4 +165,57 @@ test('seedOutcome: 0 honoured, 1 not honoured, 2 inconclusive (capped or model e
   const failed = seedOutcome(await checkSeed(config, task, { chatImpl: async () => { throw new Error('model HTTP 500'); } }));
   assert.equal(failed.exitCode, EXIT_INCONCLUSIVE);
   assert.equal(failed.message, 'check inconclusive (model error): model HTTP 500');
+});
+
+// Defect (PR #8 review): an empty answer the model ended itself (finish_reason stop or none) printed "seed NOT
+// honoured" and exited 1, the signal to refuse a pair, although nothing was compared.
+test('seedOutcome: an empty answer the model ended itself is inconclusive, not a failed seed', async () => {
+  for (const finish of ['stop', null]) {
+    const j = judgeSeed(['', 'a', 'a', 'b'], [finish, 'stop', 'stop', 'stop'], 64);
+    assert.equal(j.empty, true);
+    assert.equal(j.capped, false);
+    const o = seedOutcome(j);
+    assert.equal(o.exitCode, EXIT_INCONCLUSIVE, String(finish));
+    assert.equal(o.message, 'check inconclusive (empty answer): an answer is empty: nothing to compare');
+  }
+  const viaCheck = seedOutcome(await checkSeed(config, task, { chatImpl: async () => ({ content: '', finish_reason: 'stop', usage: {} }) }));
+  assert.equal(viaCheck.exitCode, EXIT_INCONCLUSIVE);
+  assert.doesNotMatch(viaCheck.message, /NOT honoured/);
+});
+
+test('seedOutcome: an empty answer at the cap still reads as capped when another empty answer stopped itself', () => {
+  const o = seedOutcome(judgeSeed(['', '', 'a', 'b'], ['stop', 'length', 'stop', 'stop'], 64));
+  assert.equal(o.exitCode, EXIT_INCONCLUSIVE);
+  assert.match(o.message, /^check inconclusive \(capped\): .*--max-tokens/);
+});
+
+// Defect (PR #8 review): a missing --config, an unknown --task or an invalid --max-tokens threw uncaught, so Node
+// exited 1 with a stack trace, the code that means "seed not honoured".
+test('usageOutcome: a usage or config error exits 3 with one line, never a seed verdict', () => {
+  const o = usageOutcome(new Error('--config is required'));
+  assert.deepEqual(o, { exitCode: EXIT_USAGE, message: 'check-seed: --config is required' });
+  assert.notEqual(EXIT_USAGE, EXIT_NOT_HONOURED);
+  assert.notEqual(EXIT_USAGE, EXIT_INCONCLUSIVE);
+  assert.doesNotMatch(o.message, /\n/);
+});
+
+test('selectTask: the first task by default, the named one with --task, an unknown or empty id refused', () => {
+  const tasks = [{ id: 'T01' }, { id: 'T02' }];
+  assert.equal(selectTask(tasks, undefined).id, 'T01');
+  assert.equal(selectTask(tasks, 'T02').id, 'T02');
+  assert.throws(() => selectTask(tasks, 'NOPE'), /^Error: no task "NOPE"$/);
+  assert.throws(() => selectTask(tasks, ''), /no task ""/);
+  assert.throws(() => selectTask([], undefined), /no task found/);
+});
+
+test('checkSeed sends a prompt built beforehand as is (the CLI builds it inside its usage-error guard)', async () => {
+  const prompt = { messages: [{ role: 'user', content: 'prebuilt' }], json: false };
+  const calls = [];
+  const r = await checkSeed(config, { id: 'not-a-loaded-task' }, { prompt, chatImpl: async (_m, call) => { calls.push(call); return { content: calls.length === 4 ? 'other' : 'same', finish_reason: 'stop' }; } });
+  assert.equal(r.honoured, true);
+  assert.equal(calls.length, 4);
+  for (const call of calls) {
+    assert.deepEqual(call.messages, prompt.messages);
+    assert.equal(call.json, false);
+  }
 });

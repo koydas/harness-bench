@@ -63,8 +63,9 @@ Tags follow ADR-0005: **[F]** fact checked here, **[I]** inference, **[H]** hypo
   - **Done** on 2026-12-16 as `bin/check-seed.mjs` (`src/seed_check.mjs`). It sends the first prompt of a run, as
     `runOne` builds it, with the config's format and temperature and `max_tokens` 64 (2048 for a config that lets the
     model reason, since 2026-12-17: a reasoning model left every answer empty at 64). On failure it exits 1: the
-    series is refused by hand. An inconclusive check (an answer cut at the cap, or a model error) exits 2 and is
-    rerun, not read as a failure. Recording `seed_honoured` in the run is not implemented.
+    series is refused by hand. An inconclusive check (an empty answer, cut at the cap or not, or a model error) exits 2
+    and is rerun, not read as a failure. A usage or config error exits 3. Recording `seed_honoured` in the run is not
+    implemented.
   - **[F]** First run of the script, same Ollama, T01, seed 1000, T=0.7:
 
     | Model | Model loaded by the check (cold) | Model already loaded (warm) |

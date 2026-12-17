@@ -54,7 +54,7 @@ node bin/check-seed.mjs --config configs/s06a-v7-baseline-qwen3-14b.json   # doe
 node bin/series.mjs --config configs/s06a-v7-baseline-qwen3-14b.json
 ```
 
-`bin/check-seed.mjs` sends a run's first prompt 4 times (seed ×3, then seed+1) and exits 0 when the seed is honoured, 1 when it is not, 2 when the check is inconclusive (answers cut at `max_tokens`, or a model error: rerun); run it before the first series on a new runtime/model pair. The full reference series takes about 74 minutes on the recorded host; the guide includes a single-task smoke test. The host pin is macOS high-performance mode and AC power.
+`bin/check-seed.mjs` sends a run's first prompt 4 times (seed ×3, then seed+1) and exits 0 when the seed is honoured, 1 when it is not, 2 when the check is inconclusive (an empty answer, cut at `max_tokens` or not, or a model error: rerun), 3 on a usage or config error; run it before the first series on a new runtime/model pair. The full reference series takes about 74 minutes on the recorded host; the guide includes a single-task smoke test. The host pin is macOS high-performance mode and AC power.
 
 ## Compare two runs
 
