@@ -1,0 +1,25 @@
+{
+  "series": "s09c-seeds-gpt-oss-20b",
+  "description": "gpt-oss:20b noise block (docs/proposals/gpt-oss-20b-noise-study.md): s09a with seeds 1006-1008. The seed is not honoured on this pair at T=0.7, so seed labels are nominal and each run is an independent sample.",
+  "runtime": "ollama",
+  "host": {
+    "power_mode": "high-performance",
+    "power_source": "AC Power"
+  },
+  "model": {
+    "base_url": "http://127.0.0.1:11434/v1",
+    "model": "gpt-oss:20b",
+    "reasoning_effort": "low"
+  },
+  "answer_format": "json",
+  "response_format": "json_object",
+  "levers": {
+    "C": 1,
+    "S": 1,
+    "V": 2
+  },
+  "seed": 1006,
+  "temperature": 0.7,
+  "max_tokens": 8192,
+  "k": 3
+}

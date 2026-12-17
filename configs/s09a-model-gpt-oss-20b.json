@@ -1,0 +1,18 @@
+{
+  "series": "s09a-model-gpt-oss-20b",
+  "description": "Second lever-M series: s06a (C1 S1 V2, seeds 1000-1002) with the model changed to gpt-oss:20b, a MoE (about 21B total, about 3.6B active). gpt-oss cannot switch reasoning off, so reasoning_effort is low instead of none: model and reasoning change together, and reasoning tokens count in max_tokens. Requested by mac-llm-stack ADR 0009, step 2. The seed is NOT honoured on this pair at T=0.7 (check-seed 2026-12-16, warm, llamacpp: 3 distinct texts out of 3 at max_tokens 2048; identical at T=0): runs cannot be paired by seed and repeatability is not measurable. Run anyway at the owner's request, descriptive only, outside the ADR-0005 calibration.",
+  "runtime": "ollama",
+  "host": { "power_mode": "high-performance", "power_source": "AC Power" },
+  "model": {
+    "base_url": "http://127.0.0.1:11434/v1",
+    "model": "gpt-oss:20b",
+    "reasoning_effort": "low"
+  },
+  "answer_format": "json",
+  "response_format": "json_object",
+  "levers": { "C": 1, "S": 1, "V": 2 },
+  "seed": 1000,
+  "temperature": 0.7,
+  "max_tokens": 8192,
+  "k": 3
+}
