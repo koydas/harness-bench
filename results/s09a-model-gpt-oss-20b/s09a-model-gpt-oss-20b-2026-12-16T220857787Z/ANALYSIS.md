@@ -119,3 +119,20 @@ series only.
   pass) may help less than for qwen3.
 - **[I]** To make a claim, a noise study for this model would need many more runs, and unpaired: for example k=9 per
   task, about 75 minutes at this speed. Fixing the check-seed defect comes first.
+
+## Amendment (2026-12-17): the noise study ran, and the check-seed defect has a fix
+
+The text above is kept as written on 2026-12-16. Three of its statements are overtaken:
+
+- "this series cannot establish that it resolves more" and "a noise study … would need many more runs": two more
+  unpaired blocks (`s09b`, `s09c`, k = 9 per task with this one, about 73 minutes in all) were run under a rule fixed
+  in [docs/proposals/gpt-oss-20b-noise-study.md](../../../docs/proposals/gpt-oss-20b-noise-study.md). Verdict:
+  **supported**, mean block difference +5.0 against T = 3, mostly on the JSON-escaping tasks. See
+  [s09c ANALYSIS.md](../../s09c-seeds-gpt-oss-20b/s09c-seeds-gpt-oss-20b-2026-12-17T064105957Z/ANALYSIS.md).
+- "Fixing the check-seed defect comes first": the study ran with the fix in the working tree, uncommitted, and
+  `bin/series.mjs` does not import it. **[I]** The verdict does not depend on it: the rule compares unpaired blocks
+  and does not rely on the seed being honoured.
+- "Not fixed in this series": the fix is proposed in koydas/harness-bench#8 (open on this date).
+
+The feedback counts of the Results table (57 / 23, 53 / 31, 27 / 0) come from `runs.jsonl`, which is not committed.
+The command in the s09c ANALYSIS.md reproduces them (add `results/s08a-*/*/runs.jsonl` for s08a).

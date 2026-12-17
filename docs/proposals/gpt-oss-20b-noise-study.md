@@ -3,6 +3,11 @@
 **Status:** written 2026-12-17 05:55 UTC, before `s09b` and `s09c` ran. Run by Claude overnight at the owner's
 request ("run all the tests you want"). Nothing here is committed without the owner's approval.
 
+**On that precedence:** this proposal was first committed in the same commit as the data and the Result below
+(e1d9634). Git cannot show that the rule came before the data: only the date written above attests it. What limits
+the risk of a rule tuned after the fact is its form: the decision rule is the ADR-0005 threshold formula for a mean of
+differences, with no free parameter, and the minimum difference of 3 is ADR-0005's own.
+
 **Result (2026-12-17, 07:02 UTC):** blocks 13, 12, 14 against 10, 6, 8. Mean difference +5.0, T = 3: **supported**.
 Most of the gain is on the four JSON-escaping tasks. Analysis:
 [results/s09c-seeds-gpt-oss-20b/…/ANALYSIS.md](../../results/s09c-seeds-gpt-oss-20b/s09c-seeds-gpt-oss-20b-2026-12-17T064105957Z/ANALYSIS.md).
